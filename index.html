@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Copa Tourmalet</title>
+<meta name="claude:search" content="Torneo de esquí entre amigos: marcador de retos en pistas y carretera, ranking individual y por equipos, comodines, reto relámpago y castigos. Estilo señalización de estación de montaña.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:ital,wght@0,600;0,800;1,800&display=swap">
+<style>
+/* Señalización de pistas: una columna de móvil, pestañas abajo */
+:root{--bg:#eef3f8;--card:#fff;--ink:#0d1b2e;--mute:#56677e;--line:#d3deea;--acc:#ff5a1f;--acc-ink:#1b0a03;--head:#0d1b2e;--head-ink:#fff;--verde:#1f9d55;--azul:#1d6fd1;--roja:#d92d20;--negra:#111}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#08111f;--card:#111e33;--ink:#eaf2fb;--mute:#94a7c2;--line:#233552;--head:#16294a;--negra:#e8eef6;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#08111f;--card:#111e33;--ink:#eaf2fb;--mute:#94a7c2;--line:#233552;--head:#16294a;--negra:#e8eef6;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 Barlow,system-ui,sans-serif}
+.wrap{max-width:620px;margin:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px 100px;display:flex;flex-direction:column;gap:12px}
+h1,h2,.big{font-family:'Barlow Condensed',Impact,sans-serif;text-transform:uppercase;margin:0;line-height:1}
+h1{font-size:40px;font-style:italic;font-weight:800}
+h2{font-size:22px;margin-top:10px}
+#view{display:flex;flex-direction:column;gap:12px;min-width:0}
+header{background:var(--head);color:var(--head-ink);border-radius:14px;padding:18px 16px;border-bottom:6px solid var(--acc)}
+header p{margin:6px 0 0;opacity:.8}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-weight:600;min-height:40px}
+button:disabled{opacity:.4;cursor:default}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.go{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.chips button{white-space:nowrap}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grow{flex:1;min-width:0;overflow-wrap:anywhere}
+.mute{color:var(--mute);font-size:13px}
+.big{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
+.pos{width:30px;text-align:center}
+.lead{border:2px solid var(--acc)}
+.sign{width:16px;height:16px;border-radius:50%;flex:none}
+.step{display:flex;align-items:center;gap:6px}
+.step b{min-width:20px;text-align:center}
+.step button{width:40px}
+input,select{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px;min-width:0}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))}
+nav button{flex:1;max-width:150px;padding:9px 0;font-size:12px}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;text-align:center}
+body{margin:0}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>Copa Tourmalet</h1><p>8 riders. 5 días. Una sola gloria.</p></header>
+<div id="status" class="mute">Conectando…</div>
+<div id="flash"></div>
+<div id="days" class="chips"></div>
+<main id="view"></main>
+</div>
+<div id="toast" role="status" hidden></div>
+<nav id="nav"></nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// conexión con Supabase
+const SB_URL="https://zldkkubydvxshwywjpjb.supabase.co";
+const SB_KEY="sb_publishable_2fW_lLnCXoESe3ZRjc5nzw_HriYn53u";
+window.claude=(()=>{
+  let sb,listeners=[],started;
+  const check=r=>{if(r.error)throw r.error;return r.data};
+  async function refresh(){
+    for(const [name,next,fail] of listeners){
+      try{const rows=check(await sb.from(name).select("*"));
+        next({docs:rows.map(r=>({id:name==="players"?r.uid:r.id,data:()=>name==="players"?{...r.data,slot:r.slot}:r.data})),metadata:{fromCache:false}})}
+      catch(e){console.error(e);fail?.(e)}
+    }
+  }
+  async function start(){
+    sb=window.supabase.createClient(SB_URL,SB_KEY);
+    let {data:{session}}=await sb.auth.getSession();
+    if(!session)session=check(await sb.auth.signInAnonymously()).session;
+    let t;const soon=()=>{clearTimeout(t);t=setTimeout(refresh,250)};
+    sb.channel("copa").on("postgres_changes",{event:"*",schema:"public"},soon).subscribe();
+    setInterval(refresh,30000);addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()});addEventListener("online",refresh);
+    window.becomeAdmin=async p=>!!check(await sb.rpc("claim_admin",{p}));
+    return session.user.id;
+  }
+  const db={
+    collection:name=>({onSnapshot:(next,fail)=>{listeners.push([name,next,fail]);setTimeout(refresh,0)}}),
+    doc:path=>{const [t,id]=path.split("/");return{
+      set:async d=>{
+        if(t==="config"){check(await sb.from(t).upsert({id,data:d}))}
+        else{const {slot,...data}=d;
+          if(!check(await sb.from(t).update({data}).eq("uid",id).select("uid")).length)check(await sb.from(t).insert({uid:id,slot,data}))}
+        refresh()},
+      delete:async()=>{check(await sb.from(t).delete().eq("uid",id));refresh()}}}
+  };
+  const assets={
+    upload:async blob=>{
+      const me=(await sb.auth.getSession()).data.session.user.id,ext=(blob.type.split("/")[1]||"bin").replace("quicktime","mov");
+      const path=me+"/"+Date.now()+"."+ext;
+      check(await sb.storage.from("fotos").upload(path,blob,{contentType:blob.type}));
+      return{id:path,contentType:blob.type}},
+    delete:async id=>check(await sb.storage.from("fotos").remove([id]))
+  };
+  return{use:async n=>{
+    try{const uid=await(started??=start());
+      return n==="db"?db:n==="assets"?assets:{id:async()=>uid,isOwner:async()=>!!check(await sb.rpc("is_admin"))}}
+    catch(e){console.error(e);return null}
+  }};
+})();
+</script>
+<script>
+const DAYS=["Ida 🚐","Esquí 1","Esquí 2","Esquí 3","Vuelta 🏁"];
+const road=d=>d===0||d===4;
+// [id, grupo, texto, puntos, máximo por día, color]
+const SKI=[
+["verde","Pistas","Bajar una verde",5,3,"verde"],["azul","Pistas","Bajar una azul",10,5,"azul"],["roja","Pistas","Bajar una roja",20,5,"roja"],["negra","Pistas","Bajar una negra",35,4,"negra"],
+["primero","Pistas","Primera bajada del día (estar en la primera silla)",20,1],["nobast","Pistas","Bajar una azul sin bastones (o de espaldas al valle con snow)",20,1],["tren","Pistas","Tren: 4 o más en fila bajando una pista entera",15,1],
+["g360","Estilo","Giro de 360° (parado cuenta)",15,1],["salto","Estilo","Salto épico en zona habilitada (con vídeo)",30,1],["truco","Estilo","Tu mejor truco que ya domines",25,1],["peli","Estilo","Toma de película: grabar a otro siguiéndole",15,1],["croqueta","Estilo","La croqueta: caída tonta sin daños (consolación)",5,2],
+["disfraz","Social","Foto con alguien disfrazado o con un gorro ridículo",20,1],["frances","Social","Que alguien francés te enseñe una expresión",20,1],["cima","Social","Foto de grupo en un punto alto con pose absurda",10,1],["cubata","Social","Cubata de après-ski o refresco (ya sin esquís)",10,1],["cocina","Social","Preparar la cena o recoger sin que te lo pidan",20,1]];
+const ROAD=[
+["nieve","Carretera","Ser el primero en ver nieve",20,1],["matri","Carretera","Cazar una matrícula francesa (copilotos)",5,5],["dj","Carretera","DJ: poner un temazo que canten todos",15,1],["hora","Carretera","Clavar la hora de llegada (±10 min, decirla al salir)",30,1],["peaje","Carretera","Pedir algo en francés en una gasolinera o peaje",20,1],["animal","Carretera","Primero en ver una vaca, oveja o caballo",5,3],["karaoke","Carretera","Karaoke a pleno pulmón, canción entera",15,1],["quiz","Carretera","Ganar una ronda de preguntas en el coche",10,3],["conductor","Carretera","Conductor: tramo tranquilo y sin sustos",40,1],["siesta","Carretera","Aguantar despierto todo el trayecto",10,1]];
+const SECRET=["Di «¡Allez, allez!» a un desconocido en el remonte","Consigue que alguien te haga una foto de portada de revista","Cuela la palabra «raclette» en 3 conversaciones sin que te pillen","Choca los cinco a 3 compañeros en marcha, despacio y en llano","Narra una bajada de otro como comentarista de la tele","Invita a alguien del grupo a un chocolate o un café","Consigue que dos del grupo canten contigo en el telesilla","Haz un brindis solemne por alguien sin reírte"];
+const FLASH=["Foto del grupo entero saltando","El primero en traer una foto de un perro","Mejor ángel en la nieve","Muñeco de nieve de un palmo","Mejor imitación de monitor de esquí","Selfie con alguien que no sea del grupo (pidiendo permiso)"];
+const PUNISH=["Cargar con las compras mañana","Hacer la cena","Fregar todo","Llevar un accesorio ridículo esquiando","Ser el fotógrafo oficial del grupo","Dar un discurso de homenaje al líder","Elegir canción vergonzosa y bailarla"];
+const BASE={names:["Alexia","Álvaro","Lluna","Javi","David","Paupe","Polonk","Elías"],teams:[0,0,0,0,1,1,1,1],flash:null};
+const S={log:{},wild:{},vote:{},cfg:{...BASE},fotos:{}};
+const KEYS=["log","wild","vote","fotos"];
+let assets=null,uid=null,owner=true,mine=null,ready=false,pick=null,spectator=false,P={},J={},queue={};
+let db=null,tab="rank",day=0,me=0,holding=false;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+day=ls.get("day")??0;me=ls.get("me")??0;
+const name=i=>esc(S.cfg.names[i]??"?");
+function toast(t){$("toast").textContent=t;$("toast").hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>$("toast").hidden=true,3500)}
+const clone=o=>JSON.parse(JSON.stringify(o));
+// quién tiene cada nombre: gana el primero que lo eligió
+function holder(i){return Object.keys(P).filter(u=>P[u].slot===i).sort((a,b)=>P[a].at-P[b].at||(a<b?-1:1))[0]}
+function rebuild(){
+  KEYS.forEach(k=>S[k]={});
+  const add=(doc,slot)=>KEYS.forEach(k=>Object.entries(doc[k]||{}).forEach(([id,e])=>{
+    const p=Number(id.split("-")[1]);
+    if(valid(e)&&e.p===p&&(slot===null||p===slot))S[k][id]=e}));
+  add(J,null);
+  for(let i=0;i<8;i++){const u=holder(i);if(u)add(P[u],i)}
+  mine=null;for(let i=0;i<8;i++)if(uid&&holder(i)===uid)mine=i;
+  if(!owner&&mine!==null)me=mine;
+}
+function write(path,data){
+  queue[path]=(queue[path]||Promise.resolve()).then(()=>data?db.doc(path).set(data):db.doc(path).delete()).catch(()=>toast("No se ha guardado. Revisa la cobertura o pide al juez que lo apunte."));
+  return queue[path];
+}
+function save(coll,id,data){
+  if(!db){
+    if(coll==="config")S.cfg=data;else if(data)S[coll][id]=data;else delete S[coll][id];
+    ls.set("copa",S);render();return;
+  }
+  if(!ready){toast("Cargando el marcador, prueba en unos segundos.");return}
+  if(coll==="config"){if(owner){S.cfg=data;write("config/main",data)}return}
+  const p=Number(id.split("-")[1]);
+  if(!owner&&p!==mine){toast("Solo puedes apuntar lo tuyo.");return}
+  const u=holder(p);
+  if(data){
+    if(u){P[u]=clone(P[u]);(P[u][coll]??={})[id]=data;write("players/"+u,P[u])}
+    else{J=clone(J);(J[coll]??={})[id]=data;write("config/judge",J)}
+  }else{
+    let found=false;
+    if(u&&P[u][coll]?.[id]){P[u]=clone(P[u]);delete P[u][coll][id];write("players/"+u,P[u]);found=true}
+    if(J[coll]?.[id]){if(owner){J=clone(J);delete J[coll][id];write("config/judge",J)}else if(!found)toast("Eso lo apuntó el juez.")}
+  }
+  rebuild();render();
+}
+// el organizador libera un nombre sin perder sus puntos
+async function release(u){
+  const doc=P[u];if(!doc)return;
+  if(holder(doc.slot)===u){J=clone(J);KEYS.forEach(k=>J[k]={...J[k],...doc[k]});await write("config/judge",J)}
+  delete P[u];await write("players/"+u,null);rebuild();render();
+}
+// reduce la foto antes de subirla
+async function shrink(file){
+  if(!file.type.startsWith("image/"))return file;
+  const img=await createImageBitmap(file),k=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement("canvas");
+  c.width=img.width*k;c.height=img.height*k;c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+  return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(),"image/jpeg",.82));
+}
+async function upload(file,c){
+  if(!assets||me===null)return;
+  if(!owner&&mine===null){toast("Primero elige tu nombre.");return}
+  toast("Subiendo…");
+  try{
+    const r=await assets.upload(await shrink(file)),at=Date.now(),p=me;
+    save("fotos",day+"-"+p+"-"+at,{p,day,c,at,id:r.id,video:r.contentType.startsWith("video/")});
+    toast("¡Subida!");
+  }catch(e){toast(e?.code==="too_large"?"Pesa demasiado (máximo 32 MB).":e?.code==="unsupported_type"?"Formato no admitido. Usa una foto o un vídeo MP4.":"No se ha podido subir. Prueba con mejor cobertura.")}
+}
+const items=d=>road(d)?ROAD:SKI;
+function ptsOf(e){const c=[...SKI,...ROAD].find(x=>x[0]===e.c);return e.c==="secret"?30:e.c==="flash"?25:c?c[3]*Math.min(e.n,c[4]):0}
+// puntos por jugador; d = null para el total
+function scores(d,filter){
+  const t=Array(8).fill(0);
+  if(filter){Object.values(S.log).forEach(e=>{if((d===null||e.day===d)&&filter(e))t[e.p]+=ptsOf(e)});return t}
+  (d===null?[0,1,2,3,4]:[d]).forEach(k=>{const b=base(k),x=bonus(k,b);b.forEach((v,i)=>t[i]+=v+x[i])});
+  return t;
+}
+// puntos de retos y comodines de un día
+function base(d){
+  const t=Array(8).fill(0);
+  Object.values(S.log).filter(e=>e.day===d).forEach(e=>t[e.p]+=ptsOf(e));
+  Object.values(S.wild).filter(w=>w.day===d).forEach(w=>{
+    if(w.type==="doble"){const e=S.log[w.day+"-"+w.p+"-"+w.c];if(e)t[w.p]+=ptsOf(e)}
+    if(w.type==="robo"){t[w.p]+=15;t[w.target]-=15}
+    if(w.type==="encargo"&&w.done!==null)t[w.target]+=w.done?15:-15;
+  });
+  return t;
+}
+// voto nocturno y porra, solo cuando el juez cierra el día
+function bonus(d,b){
+  const t=Array(8).fill(0);if(!S.cfg.closed?.[d])return t;
+  const votes=Object.values(S.vote).filter(v=>v.day===d);
+  [["m",25],["f",10]].forEach(([k,pts])=>{const c=Array(8).fill(0);votes.forEach(v=>{if(v[k]!==undefined)c[v[k]]++});const top=Math.max(...c);if(top)c.forEach((n,i)=>{if(n===top)t[i]+=pts})});
+  const hi=Math.max(...b),lo=Math.min(...b);
+  if(hi>lo&&!road(d))votes.forEach(v=>{if(b[v.first]===hi)t[v.p]+=15;if(b[v.last]===lo)t[v.p]+=15});
+  return t;
+}
+const order=t=>t.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]);
+const chips=(sel,act)=>!owner?`<div class="card">Eres <b>${name(sel)}</b></div>`:'<div class="chips">'+S.cfg.names.map((n,i)=>`<button class="${i===sel?"on":""}" data-a="${act}" data-v="${i}">${esc(n)}</button>`).join("")+"</div>";
+const row=(l,v,extra="")=>`<div class="card ${extra}"><div class="grow">${l}</div><div class="big">${v}</div></div>`;
+function trophies(){
+  const max=f=>{const [v,i]=order(scores(null,f))[0];return v>0?name(i):"Vacante"};
+  return [["🖤 Rey de las negras",e=>e.c==="negra"],["🤸 Acróbata",e=>["g360","salto","truco"].includes(e.c)],["🎉 Alma del grupo",e=>SKI.some(x=>x[0]===e.c&&x[1]==="Social")],["🚐 Copiloto de oro",e=>road(e.day)],["🥐 Croqueta de oro",e=>e.c==="croqueta"],["🕵️ Agente secreto",e=>e.c==="secret"]].map(([n,f])=>`<div class="card"><div class="grow">${n}</div><b>${max(f)}</b></div>`).join("");
+}
+// juego nocturno: tres niveles; {a} y {b} son jugadores al azar
+const PAUSE=["Pausa","Ronda de agua para todos. Mañana hay que esquiar."];
+const NIGHT={
+azul:[["Yo nunca", "Yo nunca he hablado solo en voz alta y me han pillado. Quien sí, 1 trago."],["Yo nunca", "Yo nunca me he reído en el peor momento posible. Quien sí, 1 trago."],["Yo nunca", "Yo nunca he fingido conocer una canción. Quien sí, 1 trago."],["Yo nunca", "Yo nunca he saludado a alguien que no me saludaba a mí. Quien sí, 1 trago."],["Yo nunca", "Yo nunca he dicho «ya estoy llegando» sin haber salido. Quien sí, 1 trago."],["Yo nunca", "Yo nunca he regalado algo que me habían regalado. Quien sí, 1 trago."],["Yo nunca", "Yo nunca me he quedado encerrado en un baño. Quien sí, 1 trago."],["Yo nunca", "Yo nunca he llorado con una película de dibujos. Quien sí, 1 trago."],["Secreto", "{a}: ¿qué manía tuya sacaría de quicio a quien duerma contigo? Cuenta o bebe 1."],["Secreto", "{a}: tu primer trabajo o la peor forma en que has ganado dinero. Cuenta o bebe 1."],["Secreto", "{a}: ¿qué querías ser de pequeño? Si el grupo no se lo cree, 1 trago."],["Secreto", "{a}: la mentira más tonta que has mantenido demasiado tiempo. Cuenta o bebe 1."],["Secreto", "{a}: ¿a quién del grupo llamarías a las 4 de la mañana con un problema? Brindáis."],["Secreto", "{a}: ¿cuál es tu talento inútil? Demuéstralo o bebe 1."],["Secreto", "{a}: la compra más absurda que has hecho. Cuenta o bebe 1."],["Votación", "¿Quién sobreviviría más en un apocalipsis? El más votado reparte 2 tragos."],["Votación", "¿Quién tiene el peor gusto musical? El más votado, 1 trago."],["Votación", "¿Quién acabará siendo famoso? El más votado reparte 2 tragos."],["Votación", "¿Quién es el mejor dando consejos que no sigue? El más votado, 1 trago."],["Votación", "¿Quién cocina mejor? El más votado reparte 2 tragos."],["Votación", "¿Quién contesta los mensajes tres días tarde? El más votado, 2 tragos."],["Ronda", "{a} empieza: cada uno dice su comida favorita de resaca. Quien tarde, 1 trago."],["Ronda", "{a} empieza: cada uno define al de su derecha en una palabra. Quien se niegue, 1 trago."],["Ronda", "{a} empieza: el peor regalo que habéis recibido. Quien no se acuerde, 1 trago."],["Ronda", "{a} empieza: un viaje que haríais mañana mismo. Quien repita destino, 1 trago."],["Adivina", "{a} piensa en una película y la describe mal a propósito. Quien acierte reparte 2 tragos."],["Adivina", "{a} tararea una canción. Quien acierte reparte 2; si nadie, {a} bebe 1."],["Adivina", "{b} piensa un número del 1 al 10 y {a} tiene tres intentos. Si falla, 1 trago."],["Adivina", "{a}: adivina la canción favorita de {b}. Si fallas, 1 trago."],["Pausa", "Vaso de agua para todos antes de seguir."],["Pausa", "Descanso: foto de grupo y un trago de agua."],
+["Secreto","{a}: cuenta algo que casi nadie del grupo sepa. Si no quieres, 1 trago."],["Secreto","{a}: ¿cuál fue tu primera impresión de {b}? Si no quieres, 1 trago."],["Secreto","{a}: tu mayor vergüenza esquiando o de viaje. Cuenta o bebe 1."],["Verdad o trola","{a}: di dos verdades y una mentira. Quien no pille la mentira, 1 trago."],
+["Yo nunca","Yo nunca he fingido que controlaba una pista que me daba miedo. Quien sí, 1 trago."],["Yo nunca","Yo nunca he mentido para escaquearme de un plan. Quien sí, 1 trago."],["Votación","¿Quién de aquí sería el mejor compañero de isla desierta? El más votado reparte 2 tragos."],["Votación","¿Quién tiene la risa más contagiosa? El más votado reparte 2 tragos."],["Ronda","{a} empieza: cada uno dice su canción de culpa. Quien tarde, 1 trago."],["Brindis","{a}: brinda por {b} diciendo algo bueno. Bebéis los dos."],PAUSE],
+roja:[["Yo nunca", "Yo nunca he echado la culpa de algo mío a otro. Quien sí, 1 trago."],["Yo nunca", "Yo nunca me he colado en una fiesta o en una fila. Quien sí, 2 tragos."],["Yo nunca", "Yo nunca he mandado un mensaje a la persona de la que hablaba. Quien sí, 2 tragos."],["Yo nunca", "Yo nunca he perdido un tren, bus o avión por dormirme. Quien sí, 2 tragos."],["Yo nunca", "Yo nunca me he ido de una fiesta sin avisar. Quien sí, 1 trago."],["Yo nunca", "Yo nunca he roto algo en casa ajena y he callado. Quien sí, 2 tragos."],["Votación", "¿Quién es más probable que pierda el forfait mañana? El más votado, 2 tragos."],["Votación", "¿Quién se apuntaría a una negra sin mirar el mapa? El más votado, 2 tragos."],["Votación", "¿Quién gasta más sin darse cuenta? El más votado, 2 tragos."],["Votación", "¿Quién montaría un negocio ruinoso? El más votado, 1 trago."],["Votación", "¿Quién tiene la excusa lista para no fregar? El más votado, 2 tragos."],["Votación", "¿Quién acaba la noche dando discursos? El más votado reparte 3 tragos."],["Duelo", "{a} contra {b}: aguantar a la pata coja. Quien caiga primero, 2 tragos."],["Duelo", "{a} contra {b}: trabalenguas «tres tristes tigres» tres veces rápido. Quien se trabe, 2 tragos."],["Duelo", "{a} contra {b}: pulso de pulgares. Quien pierda, 2 tragos."],["Duelo", "{a} contra {b}: nombrad pueblos por turnos. Quien tarde 3 segundos, 2 tragos."],["Duelo", "{a} contra {b}: contad hasta 20 alternando y sin decir múltiplos de 3, se da una palmada. Quien falle, 2 tragos."],["Reto", "{a}: vende un guante suelto como si fuera un lujo. Si convences, repartes 2; si no, bebes 1."],["Reto", "{a}: haz de presentador del tiempo en la estación. Si hay risas, repartes 2 tragos."],["Reto", "{a}: habla en rima hasta tu próxima carta. Cada fallo, 1 trago."],["Reto", "{a}: imita cómo se levanta {b} por la mañana. {b} decide si repartes 2 o bebes 1."],["Reto", "{a}: di el abecedario al revés desde la M. Cada fallo, 1 trago."],["Reto", "{a}: inventa un eslogan para {b}. Brindáis los dos."],["Categoría", "{a} empieza: marcas de coches. Quien repita o se atasque, 2 tragos."],["Categoría", "{a} empieza: cosas que no se dicen en una primera cita. Quien se atasque, 1 trago."],["Categoría", "{a} empieza: canciones con un nombre propio. Quien se atasque, 2 tragos."],["Categoría", "{a} empieza: animales que viven con nieve. Quien se atasque, 1 trago."],["Categoría", "{a} empieza: excusas para llegar tarde. Quien repita, 1 trago."],["Norma", "Prohibido decir nombres. Cada fallo, 1 trago."],["Norma", "Antes de beber hay que decir «santé». Quien se olvide, bebe otro."],["Norma", "Nadie puede señalar con el dedo. Cada fallo, 1 trago."],["Norma", "{a} no puede reírse hasta su próxima carta. Cada risa, 1 trago."],["Norma", "Prohibido decir «sí» y «no». Cada fallo, 1 trago."],["Pausa", "Vaso de agua para todos antes de seguir."],["Pausa", "Descanso: foto de grupo y un trago de agua."],
+["Yo nunca","Yo nunca me he caído de un remonte. Quien sí, 2 tragos."],["Yo nunca","Yo nunca he perdido el móvil o las llaves de fiesta. Quien sí, 1 trago."],["Votación","Señalad a la vez: ¿quién acabaría perdido en la estación? El más votado, 2 tragos."],["Votación","¿Quién será el primero en irse a dormir? El más votado, 2 tragos."],
+["Duelo","{a} contra {b}: piedra, papel o tijera al mejor de tres. Quien pierda, 2 tragos."],["Duelo","{a} contra {b}: aguantar la mirada. Quien se ría, 2 tragos."],["Reto","{a}: imita a alguien del grupo esquiando. Si lo adivinan, repartes 2; si no, bebes 1."],["Reto","{a}: habla con acento francés hasta tu próxima carta. Cada fallo, 1 trago."],
+["Categoría","{a} empieza: marcas de cerveza. En orden; quien repita o se atasque, 2 tragos."],["Norma","Prohibido decir «nieve». Cada fallo, 1 trago."],["Norma","Cuando {a} se toque la nariz, todos le imitan. El último, 1 trago."],["Norma","Solo se puede beber con la mano mala."],["Grupo","Beben todos los que hoy se hayan caído al menos una vez."],["Brindis","Brindis general por el último de la clasificación."],PAUSE],
+negra:[["Confesión", "{a}: ¿tu flechazo más inesperado? Cuenta o bebe 2."],["Confesión", "{a}: la peor excusa que has usado para cortar con alguien. Cuenta o bebe 2."],["Confesión", "{a}: ¿alguna vez te ha gustado la pareja de un amigo? Contesta o bebe 2."],["Confesión", "{a}: el mensaje más atrevido que has enviado. Resúmelo o bebe 2."],["Confesión", "{a}: tu beso más memorable, para bien o para mal. Cuenta o bebe 2."],["Confesión", "{a}: ¿cuál es tu táctica secreta para ligar? Cuenta o bebe 1."],["Confesión", "{a}: el sitio más incómodo donde te han pillado besando. Cuenta o bebe 2."],["Yo nunca", "Yo nunca he tenido una cita por una app. Quien sí, 1 trago."],["Yo nunca", "Yo nunca he besado a alguien el mismo día que le conocí. Quien sí, 1 trago."],["Yo nunca", "Yo nunca he vuelto con un ex. Quien sí, 2 tragos."],["Yo nunca", "Yo nunca he fingido que dormía para evitar una conversación a la mañana siguiente. Quien sí, 2 tragos."],["Yo nunca", "Yo nunca he stalkeado a alguien hasta fotos de hace cinco años. Quien sí, 1 trago."],["Yo nunca", "Yo nunca me he bañado sin ropa en el mar o una piscina. Quien sí, 2 tragos."],["Yo nunca", "Yo nunca he dado dos citas el mismo día. Quien sí, 2 tragos."],["Votación", "¿Quién tiene más historias que no puede contar? El más votado, 2 tragos."],["Votación", "¿Quién se enamora en cada viaje? El más votado, 2 tragos."],["Votación", "¿Quién besa mejor, según su fama? El más votado reparte 3 tragos."],["Votación", "¿Quién volvería esta noche con un ex si pudiera? El más votado, 2 tragos."],["Votación", "¿Quién tiene la mirada más peligrosa? El más votado reparte 2 tragos."],["Reto", "{a}: mira a {b} a los ojos 15 segundos sin reírte. Si fallas, 2 tragos."],["Reto", "{a}: di la frase más seductora que puedas sobre una raclette. O bebe 1."],["Reto", "{a}: haz tu mejor pose de calendario de invierno, vestido. O bebe 2."],["Reto", "{a}: describe tu cita ideal con voz de anuncio de perfume. O bebe 1."],["Reto", "{a}: dedícale a {b} diez segundos de serenata romántica. O bebe 2."],["Pregunta", "{a}: ¿qué detalle físico miras primero? Contesta o bebe 1."],["Pregunta", "{a}: ¿playa, sofá o cabaña con chimenea para una noche romántica? Justifícalo o bebe 1."],["Pregunta", "{a}: ¿qué es lo que más rápido te quita las ganas? Contesta o bebe 1."],["Pregunta", "{a}: ¿a qué famoso no le dirías que no? Contesta o bebe 1."],["Pregunta", "{a}: ¿alguna vez has tenido un rollo de viaje? Contesta o bebe 2."],["Pausa", "Vaso de agua para todos antes de seguir."],["Pausa", "Descanso: foto de grupo y un trago de agua."],
+["Confesión","{a}: tu cita más desastrosa. Cuenta o bebe 2."],["Confesión","{a}: el sitio más raro donde te has liado con alguien. Cuenta o bebe 2."],["Yo nunca","Yo nunca he escrito a un ex de madrugada. Quien sí, 2 tragos."],["Yo nunca","Yo nunca me he liado con alguien cuyo nombre no recuerdo. Quien sí, 2 tragos."],
+["Reto","{a}: tira tu mejor frase para ligar a {b}. Si se ríe, bebe; si no, bebes tú."],["Reto","{a}: baila 20 segundos lo más sensual que puedas con la ropa de esquí. O bebe 2."],["Reto","{a}: susúrrale un piropo descarado a {b}, si a {b} le parece bien. O bebe 1."],["Votación","¿Quién liga más sin intentarlo? El más votado reparte 3 tragos."],["Votación","¿Quién tiene más peligro en una fiesta? El más votado, 2 tragos."],["Pregunta","{a}: ¿qué te conquista en los primeros cinco minutos? Contesta o bebe 1."],PAUSE]};
+const LEVELS=[["azul","Romper el hielo"],["roja","Se lía"],["negra","Atrevido"]];
+let level="roja",decks=ls.get("decks")??{},card=null,turn=0,gala=-1,out=ls.get("out")??[];
+function draw(){
+  const who=S.cfg.names.map((n,i)=>i).filter(i=>!out.includes(i));
+  if(who.length<2){toast("Hacen falta al menos 2 jugadores.");return}
+  if(!decks[level]?.length)decks[level]=NIGHT[level].map(c=>[Math.random(),c]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+  const a=who.splice(Math.random()*who.length|0,1)[0],b=who[Math.random()*who.length|0],[k,t]=decks[level].pop();
+  ls.set("decks",decks);
+  card=[k,t.replaceAll("{a}",S.cfg.names[a]).replaceAll("{b}",S.cfg.names[b])];turn++;
+}
+const VIEWS={
+rank(){
+  const t=scores(null),td=scores(day),o=order(t);
+  let h="<h2>Clasificación general</h2>"+o.map(([v,i],k)=>`<div class="card ${k===0&&v>0?"lead":""}"><div class="big pos">${k+1}</div><div class="grow"><b>${name(i)}</b><div class="mute">Equipo ${S.cfg.teams[i]?"B":"A"} · hoy ${td[i]}</div></div><div class="big">${v}</div></div>`).join("");
+  h+='<h2>Por equipos</h2><div class="mute">Media por persona, para que sea justo aunque los equipos no estén igualados.</div>';
+  [0,1].forEach(k=>{const m=t.map((v,i)=>i).filter(i=>S.cfg.teams[i]===k);h+=row(`<b>Equipo ${k?"B":"A"}</b><div class="mute">${m.map(name).join(", ")}</div>`,m.length?Math.round(m.reduce((a,i)=>a+t[i],0)/m.length):0)});
+  h+="<h2>Trofeos en juego</h2>"+trophies();
+  return h+'<button data-a="copy">Copiar clasificación para WhatsApp</button>';
+},
+retos(){
+  let h='<div class="mute">Apuntando puntos a:</div>'+chips(me,"me"),g="";
+  items(day).forEach(([id,grp,txt,p,mx,col])=>{
+    if(grp!==g){g=grp;h+=`<h2>${grp}</h2>`}
+    const n=S.log[day+"-"+me+"-"+id]?.n||0;
+    h+=`<div class="card">${col?`<span class="sign" style="background:var(--${col})"></span>`:""}<div class="grow">${txt}<div class="mute">${p} pts${mx>1?" · máx. "+mx+" al día":""}</div>${assets&&n?`<button data-a="proof" data-v="${id}">📷 Añadir foto</button>`:""}</div>`+(mx>1?`<div class="step"><button aria-label="Quitar" data-a="n" data-v="${id}" data-d="-1" ${n?"":"disabled"}>−</button><b>${n}</b><button aria-label="Sumar" data-a="n" data-v="${id}" data-d="1" ${n>=mx?"disabled":""}>+</button></div>`:`<button class="${n?"on":""}" data-a="n" data-v="${id}" data-d="${n?-1:1}">${n?"✓ Hecho":"Hecho"}</button>`)+"</div>";
+  });
+  return h;
+},
+cartas(){
+  let h='<div class="mute">Soy / juego la carta de:</div>'+chips(me,"me");
+  if(!road(day)){const done=S.log[day+"-"+me+"-secret"];
+    h+=`<h2>Reto secreto · 30 pts</h2><div class="card"><div class="grow" id="secret">Que nadie mire la pantalla.</div><button data-a="peek">Ver / ocultar</button><button class="${done?"on":""}" data-a="secret">${done?"✓ Cumplido":"Cumplido"}</button></div>`}
+  h+='<h2>Comodines</h2><div class="mute">Cada carta se usa una sola vez en todo el viaje.</div>';
+  const used=t=>S.wild[t+"-"+me];
+  const others=S.cfg.names.map((n,i)=>i===me?"":`<option value="${i}">${esc(n)}</option>`).join("");
+  const mine=items(day).filter(c=>S.log[day+"-"+me+"-"+c[0]]);
+  h+=`<div class="card"><div class="grow"><b>✖️2 Doble</b><div class="mute">Duplica un reto que hayas hecho hoy.</div></div>${used("doble")?'<b>Gastada</b>':mine.length?`<select id="sd">${mine.map(c=>`<option value="${c[0]}">${c[2]}</option>`).join("")}</select><button class="go" data-a="wild" data-v="doble">Usar</button>`:'<span class="mute">Primero haz un reto</span>'}</div>`;
+  h+=`<div class="card"><div class="grow"><b>🥷 Robo</b><div class="mute">Quita 15 puntos a alguien y quédatelos.</div></div>${used("robo")?'<b>Gastada</b>':`<select id="sr">${others}</select><button class="go" data-a="wild" data-v="robo">Usar</button>`}</div>`;
+  h+=`<div class="card"><div class="grow"><b>📜 Encargo</b><div class="mute">Impón un reto. Si lo cumple suma 15, si no resta 15.</div></div>${used("encargo")?'<b>Gastada</b>':`<select id="se">${others}</select><input id="st" maxlength="80" placeholder="Escribe el reto" aria-label="Reto"><button class="go" data-a="wild" data-v="encargo">Usar</button>`}</div>`;
+  const log=Object.entries(S.wild);
+  if(log.length)h+="<h2>Jugadas</h2>"+log.map(([id,w])=>`<div class="card"><div class="grow">${DAYS[w.day]}: <b>${name(w.p)}</b> · ${w.type==="doble"?"doble":w.type==="robo"?"robo a "+name(w.target):"encargo a "+name(w.target)+": "+esc(w.text)+(w.done===null?"":w.done?" (cumplido)":" (fallado)")}</div>${owner&&w.type==="encargo"&&w.done===null?`<button data-a="res" data-v="${esc(id)}" data-d="1">Cumplido</button><button data-a="res" data-v="${esc(id)}" data-d="0">Fallado</button>`:""}${owner?`<button data-a="unwild" data-v="${esc(id)}">Deshacer</button>`:""}</div>`).join("");
+  return h;
+},
+fotos(){
+  let h="<h2>Galería</h2>";
+  if(!assets)h+='<div class="card">Desde este acceso no se pueden subir fotos. Pásaselas al organizador.</div>';
+  else{
+    const all=[...SKI,...ROAD];
+    h+=(owner?chips(me,"me"):"")+`<div class="card"><select id="fc" class="grow" aria-label="Reto"><option value="">Momento libre</option>${all.filter(c=>S.log[day+"-"+me+"-"+c[0]]).map(c=>`<option value="${c[0]}">${c[2]}</option>`).join("")}</select><label class="grow" for="file"><b>Foto o vídeo de ${name(me)}</b></label><input id="file" class="grow" type="file" accept="image/*,video/mp4,video/webm,video/quicktime"></div>`;
+  }
+  const list=Object.entries(S.fotos).filter(([,x])=>/^[\w-]+\/[\w.-]+$/.test(x.id)).sort((a,b)=>b[1].at-a[1].at);
+  if(!list.length)h+='<div class="card">Aún no hay fotos. La primera prueba del viaje está por llegar.</div>';
+  return h+list.map(([k,x])=>{const c=[...SKI,...ROAD].find(c=>c[0]===x.c);return `<div class="card">${x.video?`<video controls preload="metadata" src="${fotoUrl(x.id)}"`+' style="width:100%;border-radius:8px"></video>':`<img loading="lazy" alt="Foto de ${name(x.p)}" src="${fotoUrl(x.id)}" style="width:100%;border-radius:8px">`}<div class="grow"><b>${name(x.p)}</b><div class="mute">${DAYS[x.day]} · ${c?c[2]:"Momento libre"}</div></div>${owner||x.p===mine?`<button data-a="delfoto" data-v="${esc(k)}">Borrar</button>`:""}</div>`}).join("");
+},
+noche(){
+  if(gala>=0){
+    const o=order(scores(null)),shown=[2,1,0].slice(0,gala);
+    let h="<h2>Gala final</h2>"+shown.map(k=>`<div class="card ${k===0?"lead":""}"><div class="big pos">${k+1}</div><div class="grow"><b class="big">${name(o[k][1])}</b></div><div class="big">${o[k][0]}</div></div>`).reverse().join("");
+    if(gala<3)h+=`<button class="go" data-a="gala" data-v="${gala+1}">${["Revelar el tercer puesto","Revelar el segundo puesto","Y el campeón es…"][gala]}</button>`;
+    else h+="<h2>Premios especiales</h2>"+trophies();
+    return h+'<button data-a="gala" data-v="-1">Salir de la gala</button>';
+  }
+  let h='<h2>La última bajada</h2><div class="mute">Elegid nivel. El atrevido, solo si apetece a todos.</div><div class="chips">'+LEVELS.map(([k,l])=>`<button class="${k===level?"on":""}" data-a="level" data-v="${k}"><span class="sign" style="display:inline-block;background:var(--${k});border:1px solid var(--mute);vertical-align:-2px"></span> ${l}</button>`).join("")+"</div>";
+  h+='<div class="mute">Juegan esta noche (toca para quitar):</div><div class="chips">'+S.cfg.names.map((n,i)=>`<button class="${out.includes(i)?"":"on"}" data-a="out" data-v="${i}">${esc(n)}</button>`).join("")+"</div>";
+  h+=`<div class="card lead"><div class="grow" style="flex-basis:100%;min-height:90px">${card?`<div class="mute">${esc(card[0])} · carta ${turn}</div><div style="font-size:21px;font-weight:600">${esc(card[1])}</div>`:"Poned el móvil en el centro y sacad carta por turnos."}</div><button class="go grow" data-a="card">Sacar carta</button></div><div class="mute">Con o sin alcohol, a sorbos. Cualquiera puede pasar de una carta sin dar explicaciones. No da puntos para la Copa.</div>`;
+  h+='<h2>Voto y porra</h2><div class="mute">Soy:</div>'+chips(me,"me");
+  const v=S.vote[day+"-"+me]||{},closed=S.cfg.closed?.[day],started=Object.values(S.log).some(e=>e.day===day);
+  const pick=(k,label,pts,self,off)=>`<div class="card"><label class="grow" for="v${k}"><b>${label}</b><div class="mute">${pts}</div></label><select id="v${k}" data-vote="${k}" ${off?"disabled":""}><option value="">Elegir</option>${S.cfg.names.map((n,i)=>!self&&i===me?"":`<option value="${i}" ${v[k]===i?"selected":""}>${esc(n)}</option>`).join("")}</select></div>`;
+  if(!road(day))h+=pick("first","Porra: quién gana hoy","15 pts si aciertas. Se cierra al apuntar el primer reto.",true,closed||started)+pick("last","Porra: quién queda último","15 pts si aciertas",true,closed||started);
+  h+=pick("m","Momentazo del día","El más votado gana 25 pts",false,closed)+pick("f","La peor caída","El más votado gana 10 pts",false,closed);
+  const n=Object.values(S.vote).filter(x=>x.day===day&&x.m!==undefined).length;
+  h+=`<div class="card"><div class="grow">${closed?"Día cerrado: voto y porra ya suman.":`Han votado ${n} de 8. Los puntos salen al cerrar.`}</div>${owner?`<button data-a="close">${closed?"Reabrir":"Cerrar el día"}</button>`:""}</div>`;
+  return h+'<h2>Nochevieja</h2><button class="go" data-a="gala" data-v="0">Abrir la gala final</button>';
+},
+juez(){
+  const rules='<h2>Reglas</h2><div class="card">Cada uno apunta lo suyo. Lo dudoso se valida con foto en la galería y, si hay discusión, se vota. Pistas y saltos solo dentro de tu nivel, en zonas abiertas y sin mortales. Beber nunca es obligatorio y nada de alcohol con los esquís puestos ni al volante.</div>';
+  const o=order(scores(day)),low=o[o.length-1][0],last=o.filter(x=>x[0]===low).map(x=>name(x[1]));
+  const pun=S.cfg.punish?.[day];
+  let h=`<h2>Castigo de ${DAYS[day]}</h2>`+(o[0][0]===low?'<div class="card">Aún no hay último: todos empatan.</div>':`<div class="card"><div class="grow"><b>Último: ${last.join(" y ")}</b><div>${pun?esc(pun):"Sin castigo sorteado"}</div></div>${owner?'<button class="go" data-a="punish">Sortear</button>':""}</div>`);
+  if(!owner)return h+rules+'<button data-a="admin">Soy el organizador</button>';
+  h+='<h2>Reto relámpago</h2><div class="card"><div class="grow">Sale un reto sorpresa para todos. 30 minutos, 25 puntos.</div><button class="go" data-a="launch">Lanzar</button></div>';
+  h+='<h2>Jugadores y equipos</h2>'+S.cfg.names.map((n,i)=>`<div class="card"><input class="grow" id="n${i}" maxlength="20" value="${esc(n)}" aria-label="Nombre ${i+1}"><button data-a="team" data-v="${i}">Equipo ${S.cfg.teams[i]?"B":"A"}</button></div>`).join("");
+  h+='<button class="go" data-a="names">Guardar nombres</button><button data-a="draw">Sortear equipos</button>';
+  if(db){h+='<h2>Nombres elegidos</h2><div class="mute">Libera uno si alguien se ha equivocado. Sus puntos se conservan.</div>';
+    h+=Object.keys(P).map(u=>`<div class="card"><div class="grow"><b>${name(P[u].slot)}</b>${u===uid?" (tú)":""}</div><button data-a="free" data-v="${esc(u)}">Liberar</button></div>`).join("")||'<div class="card">Nadie ha elegido todavía.</div>'}
+  return h+rules;
+}};
+function who(){
+  if(pick!==null&&holder(pick))pick=null;
+  if(pick!==null)return `<h2>¿Seguro que eres ${name(pick)}?</h2><div class="card">No podrás cambiarlo después.</div><button class="go" data-a="claim">Sí, soy ${name(pick)}</button><button data-a="back">Volver</button>`;
+  return '<h2>¿Quién eres?</h2><div class="mute">Elige tu nombre. Solo podrás apuntar lo tuyo.</div>'+S.cfg.names.map((n,i)=>`<button data-a="pick" data-v="${i}" ${holder(i)?"disabled":""}>${esc(n)}${holder(i)?" · ya elegido":""}</button>`).join("")+'<button data-a="watch">Solo quiero mirar</button>';
+}
+function flashBar(){
+  const f=S.cfg.flash,left=f?Math.ceil((f.until-Date.now())/60000):0;
+  if(!f||left<=0){$("flash").innerHTML="";return}
+  const done=S.log[f.day+"-"+me+"-flash"+f.until];
+  $("flash").innerHTML=`<div class="card lead"><div class="grow"><b>⚡ Relámpago · quedan ${left} min</b><div>${esc(FLASH[f.i]??"")}</div></div>${owner||mine!==null?`<button class="go" data-a="flash" ${done?"disabled":""}>${done?"Hecho":"Hecho: "+name(me)}</button>`:""}</div>`;
+}
+function render(force){
+  flashBar();
+  $("days").innerHTML=DAYS.map((d,i)=>`<button class="${i===day?"on":""}" data-a="day" data-v="${i}">${d}</button>`).join("");
+  $("nav").innerHTML=[["rank","🏆<br>Ranking"],["retos","🎿<br>Retos"],["cartas","🃏<br>Cartas"],["fotos","📷<br>Fotos"],["noche","🌙<br>Noche"],["juez","⚖️<br>Juez"]].map(([k,l])=>`<button class="${k===tab?"on":""}" data-a="tab" data-v="${k}">${l}</button>`).join("");
+  // no repintar mientras alguien escribe o elige
+  if(!force&&/INPUT|SELECT/.test(document.activeElement?.tagName))return;
+  const choosing=db&&ready&&uid&&mine===null&&!spectator;
+  $("nav").hidden=choosing;
+  $("view").innerHTML=choosing?who():VIEWS[tab]();
+}
+const cfg=ch=>save("config","main",{...S.cfg,...ch});
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-a]");if(!b)return;
+  const a=b.dataset.a,v=b.dataset.v;
+  if(!owner&&db&&mine===null&&["n","secret","flash","wild"].includes(a)){spectator=false;pick=null;render(true);toast("Elige tu nombre para apuntar.");return}
+  if(!owner&&["res","unwild","punish","launch","team","draw","names","close","free","me"].includes(a))return;
+  if(a==="tab"){tab=v;window.scrollTo(0,0)}
+  else if(a==="day"){day=+v;ls.set("day",day)}
+  else if(a==="me"){me=+v;ls.set("me",me)}
+  else if(a==="n"){const id=day+"-"+me+"-"+v,n=(S.log[id]?.n||0)+ +b.dataset.d;save("log",id,n>0?{p:me,day,c:v,n}:null)}
+  else if(a==="peek"){const s=$("secret");holding=!holding;s.textContent=holding?SECRET[(me+day*3)%SECRET.length]:"Que nadie mire la pantalla.";return}
+  else if(a==="secret"){const id=day+"-"+me+"-secret";save("log",id,S.log[id]?null:{p:me,day,c:"secret",n:1})}
+  else if(a==="flash"){const f=S.cfg.flash;save("log",f.day+"-"+me+"-flash"+f.until,{p:me,day:f.day,c:"flash",n:1})}
+  else if(a==="wild"){const w={type:v,p:me,day,done:null};
+    if(v==="doble")w.c=$("sd").value;
+    if(v==="robo")w.target=+$("sr").value;
+    if(v==="encargo"){w.target=+$("se").value;w.text=$("st").value.trim();if(!w.text){toast("Escribe el reto primero.");return}}
+    b.blur();save("wild",v+"-"+me,w)}
+  else if(a==="res")save("wild",v,{...S.wild[v],done:b.dataset.d==="1"});
+  else if(a==="unwild")save("wild",v,null);
+  else if(a==="punish")cfg({punish:{...S.cfg.punish,[day]:PUNISH[Math.random()*PUNISH.length|0]}});
+  else if(a==="launch"){cfg({flash:{i:Math.random()*FLASH.length|0,until:Date.now()+18e5,day}});toast("¡Reto relámpago lanzado!")}
+  else if(a==="team")cfg({teams:S.cfg.teams.map((t,i)=>i===+v?1-t:t)});
+  else if(a==="draw")cfg({teams:[0,0,0,0,1,1,1,1].map(t=>[Math.random(),t]).sort((x,y)=>x[0]-y[0]).map(x=>x[1])});
+  else if(a==="names"){cfg({names:S.cfg.names.map((n,i)=>$("n"+i).value.trim()||n)});toast("Nombres guardados")}
+  else if(a==="admin"){const pin=prompt("PIN de organizador");if(pin)window.becomeAdmin(pin).then(ok=>ok?location.reload():toast("PIN incorrecto."));return}
+  else if(a==="card")draw();
+  else if(a==="pick")pick=+v;
+  else if(a==="back")pick=null;
+  else if(a==="watch"){spectator=true;render(true);return}
+  else if(a==="claim"){
+    if(pick===null||holder(pick))return;
+    P[uid]={slot:pick,at:Date.now()};pick=null;rebuild();
+    db.doc("players/"+uid).set(P[uid]).catch(()=>{delete P[uid];rebuild();render(true);toast("No se ha podido. Quizá ya han cogido ese nombre.")});
+    render(true);return}
+  else if(a==="free")release(v);
+  else if(a==="proof"){tab="fotos";render(true);$("fc").value=v;return}
+  else if(a==="delfoto"){const x=S.fotos[v];if(x){save("fotos",v,null);assets?.delete(x.id).catch(()=>{})}}
+  else if(a==="level"){level=v;card=null}
+  else if(a==="out"){out=out.includes(+v)?out.filter(i=>i!==+v):[...out,+v];ls.set("out",out)}
+  else if(a==="gala")gala=+v;
+  else if(a==="close")cfg({closed:{...S.cfg.closed,[day]:!S.cfg.closed?.[day]}});
+  else if(a==="copy"){const t="🏔️ Copa Tourmalet\n"+order(scores(null)).map(([p,i],k)=>`${k+1}. ${S.cfg.names[i]}: ${p}`).join("\n");
+    (navigator.clipboard?.writeText(t)??Promise.reject()).then(()=>toast("Copiada")).catch(()=>toast("No se pudo copiar en este móvil."));return}
+  render(["tab","me","day","pick","back"].includes(a));
+});
+document.addEventListener("change",e=>{
+  if(e.target.id==="file"){const file=e.target.files[0],c=$("fc").value;e.target.blur();if(file)upload(file,c);return}
+  const k=e.target.dataset?.vote;if(!k)return;
+  if(!owner&&db&&mine===null){toast("Elige tu nombre para votar.");render(true);return}
+  const id=day+"-"+me,v={...S.vote[id],p:me,day};
+  if(e.target.value==="")delete v[k];else v[k]=+e.target.value;
+  e.target.blur();save("vote",id,v);
+});
+document.addEventListener("focusout",()=>setTimeout(()=>{if(!/INPUT|SELECT|BUTTON/.test(document.activeElement?.tagName))render()},200));
+const fotoUrl=id=>SB_URL+"/storage/v1/object/public/fotos/"+id;
+const valid=e=>e&&e.p>=0&&e.p<8&&e.day>=0&&e.day<5&&["target","m","f","first","last"].every(k=>e[k]===undefined||(Number.isInteger(e[k])&&e[k]>=0&&e[k]<8));
+function local(msg){const c=ls.get("copa");if(c)Object.assign(S,c);$("status").textContent=msg;render(true)}
+render(true);setInterval(flashBar,20000);
+(async()=>{
+  db=window.claude?.use?await window.claude.use("db"):null;
+  if(!db){$("status").textContent="No se puede conectar. Revisa la cobertura y recarga la página.";$("view").innerHTML="";$("nav").hidden=true;return}
+  const user=await window.claude.use("user");
+  uid=await user?.id()??null;owner=!!(await user?.isOwner());
+  assets=await window.claude.use("assets");
+  const slow=setTimeout(()=>$("status").textContent="Sin conexión: puede que el marcador no esté al día.",10000);
+  const got={};
+  const done=(k,fromCache)=>{if(!fromCache)got[k]=true;if(got.players&&got.config){ready=true;clearTimeout(slow);$("status").textContent="● Marcador compartido en directo"}rebuild();render()};
+  const fail=()=>{clearTimeout(slow);$("status").textContent="No se puede leer el marcador compartido."};
+  db.collection("players").onSnapshot(q=>{P={};q.docs.forEach(d=>{const x=d.data();if(Number.isInteger(x.slot)&&x.slot>=0&&x.slot<8)P[d.id]=x});done("players",q.metadata.fromCache)},fail);
+  db.collection("config").onSnapshot(q=>{S.cfg={...BASE};J={};q.docs.forEach(d=>{if(d.id==="main")S.cfg={...BASE,...d.data()};if(d.id==="judge")J=d.data()});done("config",q.metadata.fromCache)},fail);
+})();
+</script>
+</body>
+</html>
