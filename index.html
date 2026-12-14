@@ -72,7 +72,11 @@ window.claude=(()=>{
     }
   }
   async function start(){
-    sb=window.supabase.createClient(SB_URL,SB_KEY);
+    const mem={},store={
+      getItem:k=>{try{const v=localStorage.getItem(k);if(v!==null)return mem[k]=v}catch(e){}return mem[k]??null},
+      setItem:(k,v)=>{mem[k]=v;try{localStorage.setItem(k,v)}catch(e){}},
+      removeItem:k=>{delete mem[k];try{localStorage.removeItem(k)}catch(e){}}};
+    sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{storage:store}});
     let {data:{session}}=await sb.auth.getSession();
     if(!session)session=check(await sb.auth.signInAnonymously()).session;
     let t;const soon=()=>{clearTimeout(t);t=setTimeout(refresh,250)};
