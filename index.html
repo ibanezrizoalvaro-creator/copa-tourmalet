@@ -54,6 +54,7 @@ body{margin:0}[hidden]{display:none!important}
 <main id="view"></main>
 </div>
 <div id="toast" role="status" hidden></div>
+<input id="file" type="file" accept="image/*,video/mp4,video/webm,video/quicktime" style="position:fixed;left:-999px;opacity:0" aria-label="Foto o vídeo">
 <nav id="nav"></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
@@ -67,7 +68,7 @@ window.claude=(()=>{
     for(const [name,next,fail] of listeners){
       try{const rows=check(await sb.from(name).select("*"));
         next({docs:rows.map(r=>({id:name==="players"?r.uid:r.id,data:()=>name==="players"?{...r.data,slot:r.slot}:r.data})),metadata:{fromCache:false}})}
-      catch(e){console.error(e);fail?.(e)}
+      catch(e){console.error(e);if(e?.code==="PGRST301"||/JWT/i.test(e?.message||"")){await sb.auth.signOut({scope:"local"});location.reload();return}fail?.(e)}
     }
   }
   async function start(){
@@ -188,7 +189,7 @@ async function upload(file,c){
     const r=await assets.upload(await shrink(file)),at=Date.now(),p=me;
     save("fotos",day+"-"+p+"-"+at,{p,day,c,at,id:r.id,video:r.contentType.startsWith("video/")});
     toast("¡Subida!");
-  }catch(e){toast(e?.code==="too_large"?"Pesa demasiado (máximo 32 MB).":e?.code==="unsupported_type"?"Formato no admitido. Usa una foto o un vídeo MP4.":"No se ha podido subir. Prueba con mejor cobertura.")}
+  }catch(e){toast(e?.code==="too_large"?"Pesa demasiado (máximo 32 MB).":e?.code==="unsupported_type"?"Formato no admitido. Usa una foto o un vídeo MP4.":"No se ha podido subir: "+(e?.message||"revisa la cobertura"))}
 }
 const items=d=>road(d)?ROAD:SKI;
 function ptsOf(e){const c=[...SKI,...ROAD].find(x=>x[0]===e.c);return e.c==="secret"?30:e.c==="flash"?25:c?c[3]*Math.min(e.n,c[4]):0}
@@ -240,7 +241,7 @@ negra:[["Confesión", "{a}: ¿tu flechazo más inesperado? Cuenta o bebe 2."],["
 ["Confesión","{a}: tu cita más desastrosa. Cuenta o bebe 2."],["Confesión","{a}: el sitio más raro donde te has liado con alguien. Cuenta o bebe 2."],["Yo nunca","Yo nunca he escrito a un ex de madrugada. Quien sí, 2 tragos."],["Yo nunca","Yo nunca me he liado con alguien cuyo nombre no recuerdo. Quien sí, 2 tragos."],
 ["Reto","{a}: tira tu mejor frase para ligar a {b}. Si se ríe, bebe; si no, bebes tú."],["Reto","{a}: baila 20 segundos lo más sensual que puedas con la ropa de esquí. O bebe 2."],["Reto","{a}: susúrrale un piropo descarado a {b}, si a {b} le parece bien. O bebe 1."],["Votación","¿Quién liga más sin intentarlo? El más votado reparte 3 tragos."],["Votación","¿Quién tiene más peligro en una fiesta? El más votado, 2 tragos."],["Pregunta","{a}: ¿qué te conquista en los primeros cinco minutos? Contesta o bebe 1."],PAUSE]};
 const LEVELS=[["azul","Romper el hielo"],["roja","Se lía"],["negra","Atrevido"]];
-let level="roja",decks=ls.get("decks")??{},card=null,turn=0,gala=-1,out=ls.get("out")??[];
+let proof="",level="roja",decks=ls.get("decks")??{},card=null,turn=0,gala=-1,out=ls.get("out")??[];
 function draw(){
   const who=S.cfg.names.map((n,i)=>i).filter(i=>!out.includes(i));
   if(who.length<2){toast("Hacen falta al menos 2 jugadores.");return}
@@ -287,7 +288,7 @@ fotos(){
   if(!assets)h+='<div class="card">Desde este acceso no se pueden subir fotos. Pásaselas al organizador.</div>';
   else{
     const all=[...SKI,...ROAD];
-    h+=(owner?chips(me,"me"):"")+`<div class="card"><select id="fc" class="grow" aria-label="Reto"><option value="">Momento libre</option>${all.filter(c=>S.log[day+"-"+me+"-"+c[0]]).map(c=>`<option value="${c[0]}">${c[2]}</option>`).join("")}</select><label class="grow" for="file"><b>Foto o vídeo de ${name(me)}</b></label><input id="file" class="grow" type="file" accept="image/*,video/mp4,video/webm,video/quicktime"></div>`;
+    h+=(owner?chips(me,"me"):"")+`<div class="card"><select id="fc" class="grow" aria-label="Reto"><option value="">Momento libre</option>${all.filter(c=>S.log[day+"-"+me+"-"+c[0]]).map(c=>`<option value="${c[0]}" ${proof===c[0]?"selected":""}>${c[2]}</option>`).join("")}</select><label for="file" style="flex-basis:100%;text-align:center;background:var(--acc);color:var(--acc-ink);border-radius:8px;padding:12px;font-weight:700;cursor:pointer">📷 Subir foto o vídeo de ${name(me)}</label></div>`;
   }
   const list=Object.entries(S.fotos).filter(([,x])=>/^[\w-]+\/[\w.-]+$/.test(x.id)).sort((a,b)=>b[1].at-a[1].at);
   if(!list.length)h+='<div class="card">Aún no hay fotos. La primera prueba del viaje está por llegar.</div>';
@@ -384,7 +385,7 @@ document.addEventListener("click",e=>{
     db.doc("players/"+uid).set(P[uid]).catch(()=>{delete P[uid];rebuild();render(true);toast("No se ha podido. Quizá ya han cogido ese nombre.")});
     render(true);return}
   else if(a==="free")release(v);
-  else if(a==="proof"){tab="fotos";render(true);$("fc").value=v;return}
+  else if(a==="proof"){tab="fotos";proof=v;render(true);return}
   else if(a==="delfoto"){const x=S.fotos[v];if(x){save("fotos",v,null);assets?.delete(x.id).catch(()=>{})}}
   else if(a==="level"){level=v;card=null}
   else if(a==="out"){out=out.includes(+v)?out.filter(i=>i!==+v):[...out,+v];ls.set("out",out)}
@@ -395,7 +396,8 @@ document.addEventListener("click",e=>{
   render(["tab","me","day","pick","back"].includes(a));
 });
 document.addEventListener("change",e=>{
-  if(e.target.id==="file"){const file=e.target.files[0],c=$("fc").value;e.target.blur();if(file)upload(file,c);return}
+  if(e.target.id==="fc"){proof=e.target.value;return}
+  if(e.target.id==="file"){const file=e.target.files[0];e.target.value="";e.target.blur();if(file)upload(file,proof);return}
   const k=e.target.dataset?.vote;if(!k)return;
   if(!owner&&db&&mine===null){toast("Elige tu nombre para votar.");render(true);return}
   const id=day+"-"+me,v={...S.vote[id],p:me,day};
