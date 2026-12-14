@@ -345,6 +345,7 @@ function render(force){
   if(!force&&/INPUT|SELECT/.test(document.activeElement?.tagName))return;
   const choosing=db&&ready&&uid&&mine===null&&!spectator;
   $("nav").hidden=choosing;
+  if(!ready){$("nav").hidden=true;$("view").innerHTML='<div class="card">Cargando el marcador… Si no aparece, revisa la cobertura y recarga.</div>';return}
   $("view").innerHTML=choosing?who():VIEWS[tab]();
 }
 const cfg=ch=>save("config","main",{...S.cfg,...ch});
