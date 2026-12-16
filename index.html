@@ -258,6 +258,13 @@ const PENAS=["Sirve las copas y el agua hasta la siguiente carta de reto.","Habl
 let pena="";
 const LEVELS=[["azul","Romper el hielo"],["roja","Se lía"],["negra","Atrevido"],["acc","Locura"],["verde","Fuera de pista"]];
 const GF=[["foto1.jpg","Gaspard se ha colado en el bar. Dice que invita... a agua."],["foto2.jpg","Gaspard, colado en la foto de la pista."],["foto3.jpg","Selfie de medianoche. ¿Quién le ha dejado el móvil?"],["foto4.jpg","Gaspard dormido en la tumbona. Nadie sabe qué hace aquí."],["foto5.jpg","Gaspard y las croquetas. Faltan croquetas."],["foto6.jpg","Gaspard en el remonte sin forfait."]];
+function peek(k){
+  let h=0;for(const ch of String(k))h=(h*31+ch.charCodeAt(0))>>>0;
+  if(h%5!==0&&!/peek/.test(location.search))return"";
+  const v=(h>>3)%3,x=10+(h>>5)%60;
+  const st=[`bottom:-1px;left:${x}%;`,`top:-1px;left:${x}%;transform:rotate(180deg);`,`bottom:-4%;right:-3%;transform:rotate(-28deg);`][v];
+  return`<img src="gaspard/peek.png" alt="" aria-hidden="true" style="position:absolute;width:20%;pointer-events:none;${st}">`;
+}
 function gasDue(){
   const now=Date.now(),all=/gaspar/.test(location.search),o=[];
   for(let d=0;d<5;d++)for(let sl=0;sl<2;sl++){
@@ -320,7 +327,7 @@ fotos(){
   }
   const list=Object.entries(S.fotos).filter(([,x])=>/^[\w-]+\/[\w.-]+$/.test(x.id)).sort((a,b)=>b[1].at-a[1].at);
   if(!list.length&&!gasDue().length)h+='<div class="card">Aún no hay fotos. La primera prueba del viaje está por llegar.</div>';
-  return h+[...list.map(([k,x])=>[x.at,(()=>{const c=ALL.find(c=>c[0]===x.c);return `<div class="card">${x.video?`<video controls preload="metadata" src="${fotoUrl(x.id)}"`+' style="width:100%;border-radius:8px"></video>':`<img loading="lazy" alt="Foto de ${name(x.p)}" src="${fotoUrl(x.id)}" style="width:100%;border-radius:8px">`}<div class="grow"><b>${name(x.p)}</b><div class="mute">${DAYS[x.day]} · ${c?c[2]:"Momento libre"}</div></div>${owner||x.p===mine?`<button data-a="delfoto" data-v="${esc(k)}">Borrar</button>`:""}</div>`})()]),...gasDue()].sort((a,b)=>b[0]-a[0]).map(x=>x[1]).join("");
+  return h+[...list.map(([k,x])=>[x.at,(()=>{const c=ALL.find(c=>c[0]===x.c);return `<div class="card">${x.video?`<video controls preload="metadata" src="${fotoUrl(x.id)}"`+' style="width:100%;border-radius:8px"></video>':`<div style="position:relative;overflow:hidden;border-radius:8px;line-height:0"><img loading="lazy" alt="Foto de ${name(x.p)}" src="${fotoUrl(x.id)}" style="width:100%">${peek(k)}</div>`}<div class="grow"><b>${name(x.p)}</b><div class="mute">${DAYS[x.day]} · ${c?c[2]:"Momento libre"}</div></div>${owner||x.p===mine?`<button data-a="delfoto" data-v="${esc(k)}">Borrar</button>`:""}</div>`})()]),...gasDue()].sort((a,b)=>b[0]-a[0]).map(x=>x[1]).join("");
 },
 noche(){
   if(gala>=0){
