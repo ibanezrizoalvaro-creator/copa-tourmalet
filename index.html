@@ -121,6 +121,13 @@ const SKI=[
 ["disfraz","Social","Foto con alguien disfrazado o con un gorro ridículo",20,1],["frances","Social","Que alguien francés te enseñe una expresión",20,1],["cima","Social","Foto de grupo en un punto alto con pose absurda",10,1],["cubata","Social","Cubata de après-ski o refresco (ya sin esquís)",10,1],["cocina","Social","Preparar la cena o recoger sin que te lo pidan",20,1]];
 const ROAD=[
 ["nieve","Carretera","Ser el primero en ver nieve",20,1],["matri","Carretera","Cazar una matrícula francesa (copilotos)",5,5],["dj","Carretera","DJ: poner un temazo que canten todos",15,1],["hora","Carretera","Clavar la hora de llegada (±10 min, decirla al salir)",30,1],["peaje","Carretera","Pedir algo en francés en una gasolinera o peaje",20,1],["animal","Carretera","Primero en ver una vaca, oveja o caballo",5,3],["karaoke","Carretera","Karaoke a pleno pulmón, canción entera",15,1],["quiz","Carretera","Ganar una ronda de preguntas en el coche",10,3],["conductor","Carretera","Conductor: tramo tranquilo y sin sustos",40,1],["siesta","Carretera","Aguantar despierto todo el trayecto",10,1]];
+const GAS=[
+["gas0","Reto de Gaspard","Gaspard quiere una foto del grupo en una gasolinera o área de servicio haciendo de marmotas: manitas al pecho y dientes fuera",25,1],
+["gas1","Reto de Gaspard","Gaspard quiere una bajada entera silbando como una marmota. Grábala (cuenta si te oyen desde el remonte)",25,1],
+["gas2","Reto de Gaspard","Gaspard quiere un brindis en lo alto con lo que cada uno quiera (vale chocolate o refresco). Foto de todos con el vaso en alto",25,1],
+["gas3","Reto de Gaspard","Gaspard quiere un muñeco de nieve con gorro y gafas. Foto con el muñeco",25,1],
+["gas4","Reto de Gaspard","Gaspard se despide: foto del grupo saludando con cara de pena a la montaña",25,1]];
+const ALL=[...SKI,...ROAD,...GAS];
 const SECRET=["Di «¡Allez, allez!» a un desconocido en el remonte","Consigue que alguien te haga una foto de portada de revista","Cuela la palabra «raclette» en 3 conversaciones sin que te pillen","Choca los cinco a 3 compañeros en marcha, despacio y en llano","Narra una bajada de otro como comentarista de la tele","Invita a alguien del grupo a un chocolate o un café","Consigue que dos del grupo canten contigo en el telesilla","Haz un brindis solemne por alguien sin reírte"];
 const FLASH=["Foto del grupo entero saltando","El primero en traer una foto de un perro","Mejor ángel en la nieve","Muñeco de nieve de un palmo","Mejor imitación de monitor de esquí","Selfie con alguien que no sea del grupo (pidiendo permiso)"];
 const PUNISH=["Cargar con las compras mañana","Hacer la cena","Fregar todo","Llevar un accesorio ridículo esquiando","Ser el fotógrafo oficial del grupo","Dar un discurso de homenaje al líder","Elegir canción vergonzosa y bailarla"];
@@ -195,8 +202,8 @@ async function upload(file,c){
     toast("¡Subida!");
   }catch(e){toast(e?.code==="too_large"?"Pesa demasiado (máximo 32 MB).":e?.code==="unsupported_type"?"Formato no admitido. Usa una foto o un vídeo MP4.":"No se ha podido subir: "+(e?.message||"revisa la cobertura"))}
 }
-const items=d=>road(d)?ROAD:SKI;
-function ptsOf(e){const c=[...SKI,...ROAD].find(x=>x[0]===e.c);return e.c==="secret"?30:e.c==="flash"?25:c?c[3]*Math.min(e.n,c[4]):0}
+const items=d=>[...(road(d)?ROAD:SKI),GAS[d]];
+function ptsOf(e){const c=ALL.find(x=>x[0]===e.c);return e.c==="secret"?30:e.c==="flash"?25:c?c[3]*Math.min(e.n,c[4]):0}
 // puntos por jugador; d = null para el total
 function scores(d,filter){
   const t=Array(8).fill(0);
@@ -232,6 +239,7 @@ function trophies(){
   return [["🖤 Rey de las negras",e=>e.c==="negra"],["🤸 Acróbata",e=>["g360","salto","truco"].includes(e.c)],["🎉 Alma del grupo",e=>SKI.some(x=>x[0]===e.c&&x[1]==="Social")],["🚐 Copiloto de oro",e=>road(e.day)],["🥐 Croqueta de oro",e=>e.c==="croqueta"],["🕵️ Agente secreto",e=>e.c==="secret"]].map(([n,f])=>`<div class="card"><div class="grow">${n}</div><b>${max(f)}</b></div>`).join("");
 }
 // juego nocturno: tres niveles; {a} y {b} son jugadores al azar
+const GASN=["Gaspard brinda: todos levantan el vaso (con lo que quieran) y dicen «¡Por la marmota!». El último en hacerlo, 2 tragos.","Gaspard pregunta: ¿quién es el más impuntual del grupo? Señalad a la vez. El más señalado, 1 trago.","Gaspard reta a {a}: habla como una marmota hasta la próxima carta de Gaspard. Cada fallo, 1 trago.","Gaspard pregunta: ¿quién se ha caído más en este viaje? Señalad a la vez. El más señalado, 2 tragos.","Gaspard reparte: {a} reparte 3 tragos como quiera, pero nadie puede recibir más de 1.","Gaspard organiza: {a} contra {b}, duelo de silbidos de marmota. El peor, 2 tragos.","Gaspard exige foto: todos con cara de marmota. Quien no la ponga, 1 trago.","Gaspard hiberna: todos en silencio y quietos. El primero que se mueva, 2 tragos.","Gaspard cuida el cuerpo: ronda de agua para todos y brindis con agua. Hoy Gaspard no deja beber de más.","Gaspard pide una confesión: {a}, di algo que te dé miedo esquiando. Si no, 1 trago.","Gaspard apuesta: {a} elige a alguien y juegan a piedra, papel o tijera. Quien pierda, 2 tragos.","Gaspard nombra camarero a {a}: sirve a todos con acento de marmota. A quien se ría, 1 trago.","Gaspard brinda por {b}: todos le dicen una cosa buena. Quien se quede sin ideas, 1 trago.","Gaspard quiere un chiste: {a} cuenta uno malo. Si nadie se ríe, bebe {a}; si alguien se ríe, bebe quien se rió."];
 const PAUSE=["Pausa","Ronda de agua para todos. Mañana hay que esquiar."];
 const NIGHT={
 azul:[["Yo nunca", "Yo nunca he hablado solo en voz alta y me han pillado. Quien sí, 1 trago."],["Yo nunca", "Yo nunca me he reído en el peor momento posible. Quien sí, 1 trago."],["Yo nunca", "Yo nunca he fingido conocer una canción. Quien sí, 1 trago."],["Yo nunca", "Yo nunca he saludado a alguien que no me saludaba a mí. Quien sí, 1 trago."],["Yo nunca", "Yo nunca he dicho «ya estoy llegando» sin haber salido. Quien sí, 1 trago."],["Yo nunca", "Yo nunca he regalado algo que me habían regalado. Quien sí, 1 trago."],["Yo nunca", "Yo nunca me he quedado encerrado en un baño. Quien sí, 1 trago."],["Yo nunca", "Yo nunca he llorado con una película de dibujos. Quien sí, 1 trago."],["Secreto", "{a}: ¿qué manía tuya sacaría de quicio a quien duerma contigo? Cuenta o bebe 1."],["Secreto", "{a}: tu primer trabajo o la peor forma en que has ganado dinero. Cuenta o bebe 1."],["Secreto", "{a}: ¿qué querías ser de pequeño? Si el grupo no se lo cree, 1 trago."],["Secreto", "{a}: la mentira más tonta que has mantenido demasiado tiempo. Cuenta o bebe 1."],["Secreto", "{a}: ¿a quién del grupo llamarías a las 4 de la mañana con un problema? Brindáis."],["Secreto", "{a}: ¿cuál es tu talento inútil? Demuéstralo o bebe 1."],["Secreto", "{a}: la compra más absurda que has hecho. Cuenta o bebe 1."],["Votación", "¿Quién sobreviviría más en un apocalipsis? El más votado reparte 2 tragos."],["Votación", "¿Quién tiene el peor gusto musical? El más votado, 1 trago."],["Votación", "¿Quién acabará siendo famoso? El más votado reparte 2 tragos."],["Votación", "¿Quién es el mejor dando consejos que no sigue? El más votado, 1 trago."],["Votación", "¿Quién cocina mejor? El más votado reparte 2 tragos."],["Votación", "¿Quién contesta los mensajes tres días tarde? El más votado, 2 tragos."],["Ronda", "{a} empieza: cada uno dice su comida favorita de resaca. Quien tarde, 1 trago."],["Ronda", "{a} empieza: cada uno define al de su derecha en una palabra. Quien se niegue, 1 trago."],["Ronda", "{a} empieza: el peor regalo que habéis recibido. Quien no se acuerde, 1 trago."],["Ronda", "{a} empieza: un viaje que haríais mañana mismo. Quien repita destino, 1 trago."],["Adivina", "{a} piensa en una película y la describe mal a propósito. Quien acierte reparte 2 tragos."],["Adivina", "{a} tararea una canción. Quien acierte reparte 2; si nadie, {a} bebe 1."],["Adivina", "{b} piensa un número del 1 al 10 y {a} tiene tres intentos. Si falla, 1 trago."],["Adivina", "{a}: adivina la canción favorita de {b}. Si fallas, 1 trago."],["Pausa", "Vaso de agua para todos antes de seguir."],["Pausa", "Descanso: foto de grupo y un trago de agua."],
@@ -249,14 +257,26 @@ verde:[["Juego de dos", "{a} y {b}: miraos a los labios 20 segundos sin reír ni
 const PENAS=["Sirve las copas y el agua hasta la siguiente carta de reto.","Habla cantando durante una ronda entera.","Lleva el casco de esquí puesto toda la ronda.","Friega o recoge algo ahora mismo.","Haz de estatua hasta que te toque otra vez.","Di un piropo exagerado a cada jugador.","Baila 30 segundos sin música.","Deja que el grupo te elija un mote para el resto de la noche.","Imita a una gallina cada vez que alguien diga tu nombre, durante una ronda.","Ponte la chaqueta del revés y los guantes puestos una ronda."];
 let pena="";
 const LEVELS=[["azul","Romper el hielo"],["roja","Se lía"],["negra","Atrevido"],["acc","Locura"],["verde","Fuera de pista"]];
+const GF=[["foto1.jpg","Gaspard se ha colado en el bar. Dice que invita... a agua."],["foto2.jpg","Gaspard, colado en la foto de la pista."],["foto3.jpg","Selfie de medianoche. ¿Quién le ha dejado el móvil?"],["foto4.jpg","Gaspard dormido en la tumbona. Nadie sabe qué hace aquí."],["foto5.jpg","Gaspard y las croquetas. Faltan croquetas."],["foto6.jpg","Gaspard en el remonte sin forfait."]];
+function gasDue(){
+  const now=Date.now(),all=/gaspar/.test(location.search),o=[];
+  for(let d=0;d<5;d++)for(let sl=0;sl<2;sl++){
+    if((d*7+sl*3+1)%10>=6)continue;
+    const at=new Date(2026,11,30+d,sl?23:17,sl?20:30).getTime();
+    if(!all&&at>now)continue;
+    const [f,cap]=GF[(sl?[0,2,4]:[1,3,5])[(d+sl*2)%3]];
+    o.push([at,`<div class="card"><img loading="lazy" alt="Foto sorpresa de Gaspard" src="gaspard/${f}" style="width:100%;border-radius:8px"><div class="grow"><b>🐹 Gaspard</b><div class="mute">${esc(cap)}</div></div></div>`]);
+  }
+  return o;
+}
 let proof="",level="roja",decks=ls.get("decks2")??{},card=null,turn=0,gala=-1,out=ls.get("out")??[];
 function draw(){
   const who=S.cfg.names.map((n,i)=>i).filter(i=>!out.includes(i));
   if(who.length<2){toast("Hacen falta al menos 2 jugadores.");return}
   if(!decks[level]?.length)decks[level]=NIGHT[level].map(c=>[Math.random(),c]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
-  const a=who.splice(Math.random()*who.length|0,1)[0],b=who[Math.random()*who.length|0],[k,t]=decks[level].pop();
+  const a=who.splice(Math.random()*who.length|0,1)[0],b=who[Math.random()*who.length|0],[k,t]=decks[level].pop(),isG=Math.random()<.16;if(isG)decks[level].push([k,t]);
   ls.set("decks2",decks);
-  card=[k,t.replaceAll("{a}",S.cfg.names[a]).replaceAll("{b}",S.cfg.names[b])];turn++;
+  const gt=GASN[Math.random()*GASN.length|0];card=isG?["Gaspard",gt.replaceAll("{a}",S.cfg.names[a]).replaceAll("{b}",S.cfg.names[b]),1]:[k,t.replaceAll("{a}",S.cfg.names[a]).replaceAll("{b}",S.cfg.names[b])];turn++;
 }
 const VIEWS={
 rank(){
@@ -270,7 +290,7 @@ rank(){
 retos(){
   let h='<div class="mute">Apuntando puntos a:</div>'+chips(me,"me"),g="";
   items(day).forEach(([id,grp,txt,p,mx,col])=>{
-    if(grp!==g){g=grp;h+=`<h2>${grp}</h2>`}
+    if(grp!==g){g=grp;h+=grp==='Reto de Gaspard'?`<h2><img src="gaspard/gaspard.png" alt="" style="height:34px;vertical-align:middle;margin-right:8px">${grp}</h2>`:`<h2>${grp}</h2>`}
     const n=S.log[day+"-"+me+"-"+id]?.n||0;
     h+=`<div class="card">${col?`<span class="sign" style="background:var(--${col})"></span>`:""}<div class="grow">${txt}<div class="mute">${p} pts${mx>1?" · máx. "+mx+" al día":""}</div>${assets&&n?`<button data-a="proof" data-v="${id}">📷 Añadir foto</button>`:""}</div>`+(mx>1?`<div class="step"><button aria-label="Quitar" data-a="n" data-v="${id}" data-d="-1" ${n?"":"disabled"}>−</button><b>${n}</b><button aria-label="Sumar" data-a="n" data-v="${id}" data-d="1" ${n>=mx?"disabled":""}>+</button></div>`:`<button class="${n?"on":""}" data-a="n" data-v="${id}" data-d="${n?-1:1}">${n?"✓ Hecho":"Hecho"}</button>`)+"</div>";
   });
@@ -295,12 +315,12 @@ fotos(){
   let h="<h2>Galería</h2>";
   if(!assets)h+='<div class="card">Desde este acceso no se pueden subir fotos. Pásaselas al organizador.</div>';
   else{
-    const all=[...SKI,...ROAD];
+    const all=ALL;
     h+=(owner?chips(me,"me"):"")+`<div class="card"><select id="fc" class="grow" aria-label="Reto"><option value="">Momento libre</option>${all.filter(c=>S.log[day+"-"+me+"-"+c[0]]).map(c=>`<option value="${c[0]}" ${proof===c[0]?"selected":""}>${c[2]}</option>`).join("")}</select><label for="file" style="flex-basis:100%;text-align:center;background:var(--acc);color:var(--acc-ink);border-radius:8px;padding:12px;font-weight:700;cursor:pointer">📷 Subir foto o vídeo de ${name(me)}</label></div>`;
   }
   const list=Object.entries(S.fotos).filter(([,x])=>/^[\w-]+\/[\w.-]+$/.test(x.id)).sort((a,b)=>b[1].at-a[1].at);
-  if(!list.length)h+='<div class="card">Aún no hay fotos. La primera prueba del viaje está por llegar.</div>';
-  return h+list.map(([k,x])=>{const c=[...SKI,...ROAD].find(c=>c[0]===x.c);return `<div class="card">${x.video?`<video controls preload="metadata" src="${fotoUrl(x.id)}"`+' style="width:100%;border-radius:8px"></video>':`<img loading="lazy" alt="Foto de ${name(x.p)}" src="${fotoUrl(x.id)}" style="width:100%;border-radius:8px">`}<div class="grow"><b>${name(x.p)}</b><div class="mute">${DAYS[x.day]} · ${c?c[2]:"Momento libre"}</div></div>${owner||x.p===mine?`<button data-a="delfoto" data-v="${esc(k)}">Borrar</button>`:""}</div>`}).join("");
+  if(!list.length&&!gasDue().length)h+='<div class="card">Aún no hay fotos. La primera prueba del viaje está por llegar.</div>';
+  return h+[...list.map(([k,x])=>[x.at,(()=>{const c=ALL.find(c=>c[0]===x.c);return `<div class="card">${x.video?`<video controls preload="metadata" src="${fotoUrl(x.id)}"`+' style="width:100%;border-radius:8px"></video>':`<img loading="lazy" alt="Foto de ${name(x.p)}" src="${fotoUrl(x.id)}" style="width:100%;border-radius:8px">`}<div class="grow"><b>${name(x.p)}</b><div class="mute">${DAYS[x.day]} · ${c?c[2]:"Momento libre"}</div></div>${owner||x.p===mine?`<button data-a="delfoto" data-v="${esc(k)}">Borrar</button>`:""}</div>`})()]),...gasDue()].sort((a,b)=>b[0]-a[0]).map(x=>x[1]).join("");
 },
 noche(){
   if(gala>=0){
@@ -312,7 +332,7 @@ noche(){
   }
   let h='<h2>La última bajada</h2><div class="mute">Elegid nivel. Atrevido y Fuera de pista, solo si apetece a todos. Nadie toca ni besa a quien no quiera.</div><div class="chips">'+LEVELS.map(([k,l])=>`<button class="${k===level?"on":""}" data-a="level" data-v="${k}"><span class="sign" style="display:inline-block;background:var(--${k});border:1px solid var(--mute);vertical-align:-2px"></span> ${l}</button>`).join("")+"</div>";
   h+='<div class="mute">Juegan esta noche (toca para quitar):</div><div class="chips">'+S.cfg.names.map((n,i)=>`<button class="${out.includes(i)?"":"on"}" data-a="out" data-v="${i}">${esc(n)}</button>`).join("")+"</div>";
-  h+=`<div class="card lead"><div class="grow" style="flex-basis:100%;min-height:90px">${card?`<div class="mute">${esc(card[0])} · carta ${turn}</div><div style="font-size:21px;font-weight:600">${esc(card[1])}</div>`:"Poned el móvil en el centro y sacad carta por turnos."}</div><button class="go grow" data-a="card">Sacar carta</button>${card?'<button class="grow" data-a="pena">No cumple: penalización</button>':""}${pena?`<div style="flex-basis:100%"><b>Penalización:</b> ${esc(pena)}</div>`:""}</div><div class="mute">Con o sin alcohol, a sorbos. Cualquiera puede pasar de una carta sin dar explicaciones. No da puntos para la Copa.</div>`;
+  h+=`<div class="card lead"><div class="grow" style="flex-basis:100%;min-height:90px">${card?`${card[2]?'<img src="gaspard/gaspard.png" alt="Gaspard" style="height:64px;float:left;margin:0 10px 4px 0">':''}<div class="mute">${esc(card[0])} · carta ${turn}</div><div style="font-size:21px;font-weight:600">${esc(card[1])}</div>`:"Poned el móvil en el centro y sacad carta por turnos."}</div><button class="go grow" data-a="card">Sacar carta</button>${card?'<button class="grow" data-a="pena">No cumple: penalización</button>':""}${pena?`<div style="flex-basis:100%"><b>Penalización:</b> ${esc(pena)}</div>`:""}</div><div class="mute">Con o sin alcohol, a sorbos. Cualquiera puede pasar de una carta sin dar explicaciones. No da puntos para la Copa.</div>`;
   h+='<h2>Voto y porra</h2><div class="mute">Soy:</div>'+chips(me,"me");
   const v=S.vote[day+"-"+me]||{},closed=S.cfg.closed?.[day],started=Object.values(S.log).some(e=>e.day===day);
   const pick=(k,label,pts,self,off)=>`<div class="card"><label class="grow" for="v${k}"><b>${label}</b><div class="mute">${pts}</div></label><select id="v${k}" data-vote="${k}" ${off?"disabled":""}><option value="">Elegir</option>${S.cfg.names.map((n,i)=>!self&&i===me?"":`<option value="${i}" ${v[k]===i?"selected":""}>${esc(n)}</option>`).join("")}</select></div>`;
