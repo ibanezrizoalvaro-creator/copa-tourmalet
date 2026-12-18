@@ -3,6 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d1b2e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tourmalet">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Copa Tourmalet</title>
 <meta name="claude:search" content="Torneo de esquí entre amigos: marcador de retos en pistas y carretera, ranking individual y por equipos, comodines, reto relámpago y castigos. Estilo señalización de estación de montaña.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:ital,wght@0,600;0,800;1,800&display=swap">
@@ -50,13 +57,15 @@ body{margin:0}[hidden]{display:none!important}
 <header><h1>Copa Tourmalet</h1><p>8 riders. 5 días. Una sola gloria.</p></header>
 <div id="status" class="mute">Conectando…</div>
 <div id="flash"></div>
+<div id="daily"></div>
+<div id="install"></div>
 <div id="days" class="chips"></div>
 <main id="view"></main>
 </div>
 <div id="toast" role="status" hidden></div>
 <input id="file" type="file" accept="image/*,video/mp4,video/webm,video/quicktime" style="position:fixed;left:-999px;opacity:0" aria-label="Foto o vídeo">
 <nav id="nav"></nav>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="supabase.js"></script>
 <script>
 // conexión con Supabase
 const SB_URL="https://zldkkubydvxshwywjpjb.supabase.co";
@@ -72,13 +81,16 @@ window.claude=(()=>{
     }
   }
   async function start(){
-    const mem={},store={
+    var store;const mem={};store={
       getItem:k=>{try{const v=localStorage.getItem(k);if(v!==null)return mem[k]=v}catch(e){}return mem[k]??null},
       setItem:(k,v)=>{mem[k]=v;try{localStorage.setItem(k,v)}catch(e){}},
       removeItem:k=>{delete mem[k];try{localStorage.removeItem(k)}catch(e){}}};
     sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{storage:store}});
-    let {data:{session}}=await sb.auth.getSession();
-    if(!session)session=check(await sb.auth.signInAnonymously()).session;
+    let session=null,saved=null;
+    try{saved=JSON.parse(store.getItem("sb-zldkkubydvxshwywjpjb-auth-token"))?.user?.id||null}catch(e){}
+    try{session=(await sb.auth.getSession()).data.session}catch(e){}
+    if(!session&&saved&&!navigator.onLine)session={user:{id:saved}};
+    if(!session){try{session=check(await sb.auth.signInAnonymously()).session}catch(e){if(!saved)throw e;session={user:{id:saved}}}}
     let t;const soon=()=>{clearTimeout(t);t=setTimeout(refresh,250)};
     sb.channel("copa").on("postgres_changes",{event:"*",schema:"public"},soon).subscribe();
     setInterval(refresh,30000);addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()});addEventListener("online",refresh);
@@ -132,9 +144,9 @@ const SECRET=["Di «¡Allez, allez!» a un desconocido en el remonte","Consigue 
 const FLASH=["Foto del grupo entero saltando","El primero en traer una foto de un perro","Mejor ángel en la nieve","Muñeco de nieve de un palmo","Mejor imitación de monitor de esquí","Selfie con alguien que no sea del grupo (pidiendo permiso)"];
 const PUNISH=["Cargar con las compras mañana","Hacer la cena","Fregar todo","Llevar un accesorio ridículo esquiando","Ser el fotógrafo oficial del grupo","Dar un discurso de homenaje al líder","Elegir canción vergonzosa y bailarla"];
 const BASE={names:["Alexia","Álvaro","Lluna","Javi","David","Paupe","Polonk","Elías"],teams:[0,0,0,0,1,1,1,1],flash:null};
-const S={log:{},wild:{},vote:{},cfg:{...BASE},fotos:{}};
-const KEYS=["log","wild","vote","fotos"];
-let assets=null,uid=null,owner=true,mine=null,ready=false,pick=null,spectator=false,P={},J={},queue={};
+const S={log:{},wild:{},vote:{},conf:{},cfg:{...BASE},fotos:{}};
+const KEYS=["log","wild","vote","fotos","conf"];
+let assets=null,uid=null,owner=true,mine=null,ready=false,fresh=false,pick=null,spectator=false,P={},J={},queue={};
 let db=null,tab="rank",day=0,me=0,holding=false;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -149,17 +161,46 @@ function rebuild(){
   KEYS.forEach(k=>S[k]={});
   const add=(doc,slot)=>KEYS.forEach(k=>Object.entries(doc[k]||{}).forEach(([id,e])=>{
     const p=Number(id.split("-")[1]);
-    if(valid(e)&&e.p===p&&(slot===null||p===slot))S[k][id]=e}));
+    if(valid(e)&&e.p===p&&(slot===null||p===slot))S[k][id]=k==="conf"?{...e,j:slot===null}:e}));
   add(J,null);
   for(let i=0;i<8;i++){const u=holder(i);if(u)add(P[u],i)}
   mine=null;for(let i=0;i<8;i++)if(uid&&holder(i)===uid)mine=i;
   if(!owner&&mine!==null)me=mine;
 }
-function write(path,data){
-  queue[path]=(queue[path]||Promise.resolve()).then(()=>data?db.doc(path).set(data):db.doc(path).delete()).catch(()=>toast("No se ha guardado. Revisa la cobertura o pide al juez que lo apunte."));
+// cambios pendientes: se guardan en el móvil hasta que haya cobertura
+let outbox=ls.get("outbox")??{};
+function stat(){
+  const n=Object.keys(outbox).length,t=n?` · ${n} cambio${n>1?"s":""} por enviar`:"";
+  $("status").textContent=!fresh?"Sin conexión: mostrando lo último guardado"+t:n?`⏳ ${n} cambio${n>1?"s":""} por enviar…`:"● Marcador compartido en directo";
+}
+function write(path,data){outbox[path]=data??null;ls.set("outbox",outbox);stat();return flush(path)}
+function flush(path){
+  queue[path]=(queue[path]||Promise.resolve()).then(async()=>{
+    if(!(path in outbox))return;
+    const snap=outbox[path];
+    await(snap?db.doc(path).set(snap):db.doc(path).delete());
+    if(outbox[path]===snap){delete outbox[path];ls.set("outbox",outbox)}
+    stat();
+  }).catch(e=>{
+    const net=!e||!e.code||/fetch|network|load failed/i.test(e.message||"");
+    if(net){if(Date.now()-(flush.t||0)>8000){flush.t=Date.now();toast("Sin cobertura: guardado en el móvil, se enviará solo.")}}
+    else{delete outbox[path];ls.set("outbox",outbox);toast("No se ha guardado: "+(e.message||"error"))}
+    stat();
+  });
   return queue[path];
 }
-function save(coll,id,data){
+function retry(){if(db)Object.keys(outbox).forEach(flush)}
+setInterval(retry,15000);addEventListener("online",retry);
+// los cambios pendientes mandan sobre lo que llegue del servidor
+function overlay(){
+  Object.entries(outbox).forEach(([path,d])=>{
+    const [t,id]=path.split("/");
+    if(t==="players"){if(d)P[id]=d;else delete P[id]}
+    else if(id==="judge")J=d||{};
+    else if(id==="main"&&d)S.cfg={...BASE,...d};
+  });
+}
+function save(coll,id,data,forceJ){
   if(!db){
     if(coll==="config")S.cfg=data;else if(data)S[coll][id]=data;else delete S[coll][id];
     ls.set("copa",S);render();return;
@@ -168,7 +209,7 @@ function save(coll,id,data){
   if(coll==="config"){if(owner){S.cfg=data;write("config/main",data)}return}
   const p=Number(id.split("-")[1]);
   if(!owner&&p!==mine){toast("Solo puedes apuntar lo tuyo.");return}
-  const u=holder(p);
+  const u=forceJ&&owner?null:holder(p);
   if(data){
     if(u){P[u]=clone(P[u]);(P[u][coll]??={})[id]=data;write("players/"+u,P[u])}
     else{J=clone(J);(J[coll]??={})[id]=data;write("config/judge",J)}
@@ -203,7 +244,22 @@ async function upload(file,c){
   }catch(e){toast(e?.code==="too_large"?"Pesa demasiado (máximo 32 MB).":e?.code==="unsupported_type"?"Formato no admitido. Usa una foto o un vídeo MP4.":"No se ha podido subir: "+(e?.message||"revisa la cobertura"))}
 }
 const items=d=>[...(road(d)?ROAD:SKI),GAS[d]];
-function ptsOf(e){const c=ALL.find(x=>x[0]===e.c);return e.c==="secret"?30:e.c==="flash"?25:c?c[3]*Math.min(e.n,c[4]):0}
+// retos de 20 puntos o más, secretos y relámpagos: suman cuando otro jugador o el juez los confirma
+const needC=e=>S.cfg.confirm!==false&&(e.c==="secret"||e.c==="flash"||(ALL.find(x=>x[0]===e.c)?.[3]??0)>=20);
+function conf(e){
+  if(!needC(e))return e.n;
+  const k=e.c+(e.u||"");let m=0;
+  Object.values(S.conf).forEach(x=>{if(x.target===e.p&&x.day===e.day&&x.c===k&&(x.j||x.p!==x.target))m=Math.max(m,x.n||1)});
+  return Math.min(e.n,m);
+}
+const pending=()=>Object.values(S.log).filter(e=>needC(e)&&conf(e)<e.n);
+function ptsOf(e){const c=ALL.find(x=>x[0]===e.c),n=conf(e);return e.c==="secret"?(n?30:0):e.c==="flash"?(n?25:0):c?c[3]*Math.min(n,c[4]):0}
+function pendingHtml(){
+  const l=pending().filter(e=>owner||(mine!==null&&e.p!==mine));
+  if(!l.length)return"";
+  const nm=e=>e.c==="secret"?"Reto secreto":e.c==="flash"?"Reto relámpago":ALL.find(c=>c[0]===e.c)?.[2]||e.c;
+  return '<h2>Por confirmar</h2><div class="mute">Si lo has visto, confírmalo. Sin confirmación no suma.</div>'+l.slice(0,12).map(e=>`<div class="card"><div class="grow"><b>${name(e.p)}</b> · ${esc(nm(e))}${e.n>1?" ×"+e.n:""}<div class="mute">${DAYS[e.day]}</div></div><button class="go" data-a="conf" data-v="${e.day}|${e.p}|${e.c}${e.u||""}|${e.n}">Lo vi ✓</button></div>`).join("");
+}
 // puntos por jugador; d = null para el total
 function scores(d,filter){
   const t=Array(8).fill(0);
@@ -265,6 +321,7 @@ function peek(k){
   const st=[`bottom:-1px;left:${x}%;`,`top:-1px;left:${x}%;transform:rotate(180deg);`,`bottom:-4%;right:-3%;transform:rotate(-28deg);`][v];
   return`<img src="gaspard/peek.png" alt="" aria-hidden="true" style="position:absolute;width:20%;pointer-events:none;${st}">`;
 }
+const photos=()=>Object.entries(S.fotos).filter(([,x])=>/^[\w-]+\/[\w.-]+$/.test(x.id));
 function gasDue(){
   const now=Date.now(),all=/gaspar/.test(location.search),o=[];
   for(let d=0;d<5;d++)for(let sl=0;sl<2;sl++){
@@ -285,21 +342,37 @@ function draw(){
   ls.set("decks2",decks);
   const gt=GASN[Math.random()*GASN.length|0];card=isG?["Gaspard",gt.replaceAll("{a}",S.cfg.names[a]).replaceAll("{b}",S.cfg.names[b]),1]:[k,t.replaceAll("{a}",S.cfg.names[a]).replaceAll("{b}",S.cfg.names[b])];turn++;
 }
+// resumen final del viaje
+function tally(k){const c=Array(8).fill(0);Object.values(S.vote).forEach(v=>{if(v[k]!==undefined)c[v[k]]++});const [n,i]=order(c)[0];return n>0?`${S.cfg.names[i]} (${n} voto${n>1?"s":""})`:"—"}
+function resumenTxt(){
+  const o=order(scores(null));
+  return "🏔️ Copa Tourmalet · resumen\n"+o.map(([p,i],k)=>`${k+1}. ${S.cfg.names[i]}: ${p}`).join("\n")+`\n🔥 Momentazo: ${tally("m")}\n🤕 Peor caída: ${tally("f")}`;
+}
+function resumen(){
+  const logs=Object.values(S.log).filter(e=>conf(e)>0),n=f=>logs.filter(f).reduce((a,e)=>a+conf(e),0);
+  let h="<h2>Resumen del viaje</h2>";
+  h+=row("Puntos repartidos",scores(null).reduce((a,b)=>a+b,0))+row("Retos cumplidos",n(()=>true))+row("Pistas negras bajadas",n(e=>e.c==="negra"))+row("Fotos y vídeos",Object.keys(S.fotos).length)+row("Comodines jugados",Object.keys(S.wild).length);
+  h+="<h2>Ganador de cada día</h2>"+[0,1,2,3,4].filter(d=>Object.values(S.log).some(e=>e.day===d)).map(d=>{const [v,i]=order(scores(d))[0];return `<div class="card"><div class="grow">${DAYS[d]}</div><b>${name(i)}</b><div class="big">${v}</div></div>`}).join("");
+  h+=`<div class="card"><div class="grow">🔥 Momentazo del viaje</div><b>${esc(tally("m"))}</b></div><div class="card"><div class="grow">🤕 La peor caída</div><b>${esc(tally("f"))}</b></div>`;
+  const ph=photos().map(x=>x[1]).filter(x=>!x.video).sort((a,b)=>b.at-a.at).slice(0,6);
+  if(ph.length)h+='<h2>Fotos del viaje</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">'+ph.map(x=>`<img loading="lazy" alt="" src="${fotoUrl(x.id)}" style="width:100%;border-radius:8px">`).join("")+"</div>";
+  return h+'<div class="card"><img src="gaspard/gaspard-santa.png" alt="Gaspard" style="height:70px;margin-right:10px"><div class="grow"><b>Gaspard</b><div>Ha sido un placer. Volved a Tourmalet cuando queráis.</div></div></div><button data-a="copyres">Copiar resumen para WhatsApp</button>';
+}
 const VIEWS={
 rank(){
-  const t=scores(null),td=scores(day),o=order(t);
-  let h="<h2>Clasificación general</h2>"+o.map(([v,i],k)=>`<div class="card ${k===0&&v>0?"lead":""}"><div class="big pos">${k+1}</div><div class="grow"><b>${name(i)}</b><div class="mute">Equipo ${S.cfg.teams[i]?"B":"A"} · hoy ${td[i]}</div></div><div class="big">${v}</div></div>`).join("");
+  const t=scores(null),td=scores(day),o=order(t),np=pending().length;
+  let h="<h2>Clasificación general</h2>"+(np?`<div class="mute">⏳ ${np} reto${np>1?"s":""} esperan confirmación y aún no suman.</div>`:"")+o.map(([v,i],k)=>`<div class="card ${k===0&&v>0?"lead":""}"><div class="big pos">${k+1}</div><div class="grow"><b>${name(i)}</b><div class="mute">Equipo ${S.cfg.teams[i]?"B":"A"} · hoy ${td[i]}</div></div><div class="big">${v}</div></div>`).join("");
   h+='<h2>Por equipos</h2><div class="mute">Media por persona, para que sea justo aunque los equipos no estén igualados.</div>';
   [0,1].forEach(k=>{const m=t.map((v,i)=>i).filter(i=>S.cfg.teams[i]===k);h+=row(`<b>Equipo ${k?"B":"A"}</b><div class="mute">${m.map(name).join(", ")}</div>`,m.length?Math.round(m.reduce((a,i)=>a+t[i],0)/m.length):0)});
   h+="<h2>Trofeos en juego</h2>"+trophies();
   return h+'<button data-a="copy">Copiar clasificación para WhatsApp</button>';
 },
 retos(){
-  let h='<div class="mute">Apuntando puntos a:</div>'+chips(me,"me"),g="";
+  let h=pendingHtml()+'<div class="mute">Apuntando puntos a:</div>'+chips(me,"me"),g="";
   items(day).forEach(([id,grp,txt,p,mx,col])=>{
     if(grp!==g){g=grp;h+=grp==='Reto de Gaspard'?`<h2><img src="gaspard/gaspard.png" alt="" style="height:34px;vertical-align:middle;margin-right:8px">${grp}</h2>`:`<h2>${grp}</h2>`}
     const n=S.log[day+"-"+me+"-"+id]?.n||0;
-    h+=`<div class="card">${col?`<span class="sign" style="background:var(--${col})"></span>`:""}<div class="grow">${txt}<div class="mute">${p} pts${mx>1?" · máx. "+mx+" al día":""}</div>${assets&&n?`<button data-a="proof" data-v="${id}">📷 Añadir foto</button>`:""}</div>`+(mx>1?`<div class="step"><button aria-label="Quitar" data-a="n" data-v="${id}" data-d="-1" ${n?"":"disabled"}>−</button><b>${n}</b><button aria-label="Sumar" data-a="n" data-v="${id}" data-d="1" ${n>=mx?"disabled":""}>+</button></div>`:`<button class="${n?"on":""}" data-a="n" data-v="${id}" data-d="${n?-1:1}">${n?"✓ Hecho":"Hecho"}</button>`)+"</div>";
+    h+=`<div class="card">${col?`<span class="sign" style="background:var(--${col})"></span>`:""}<div class="grow">${txt}<div class="mute">${p} pts${mx>1?" · máx. "+mx+" al día":""}${n&&needC({c:id,p:me})?(conf({c:id,p:me,day,n})>=n?" · ✓ confirmado":" · ⏳ falta confirmar"):""}</div>${assets&&n?`<button data-a="proof" data-v="${id}">📷 Añadir foto</button>`:""}</div>`+(mx>1?`<div class="step"><button aria-label="Quitar" data-a="n" data-v="${id}" data-d="-1" ${n?"":"disabled"}>−</button><b>${n}</b><button aria-label="Sumar" data-a="n" data-v="${id}" data-d="1" ${n>=mx?"disabled":""}>+</button></div>`:`<button class="${n?"on":""}" data-a="n" data-v="${id}" data-d="${n?-1:1}">${n?"✓ Hecho":"Hecho"}</button>`)+"</div>";
   });
   return h;
 },
@@ -325,7 +398,7 @@ fotos(){
     const all=ALL;
     h+=(owner?chips(me,"me"):"")+`<div class="card"><select id="fc" class="grow" aria-label="Reto"><option value="">Momento libre</option>${all.filter(c=>S.log[day+"-"+me+"-"+c[0]]).map(c=>`<option value="${c[0]}" ${proof===c[0]?"selected":""}>${c[2]}</option>`).join("")}</select><label for="file" style="flex-basis:100%;text-align:center;background:var(--acc);color:var(--acc-ink);border-radius:8px;padding:12px;font-weight:700;cursor:pointer">📷 Subir foto o vídeo de ${name(me)}</label></div>`;
   }
-  const list=Object.entries(S.fotos).filter(([,x])=>/^[\w-]+\/[\w.-]+$/.test(x.id)).sort((a,b)=>b[1].at-a[1].at);
+  const list=photos().sort((a,b)=>b[1].at-a[1].at);
   if(!list.length&&!gasDue().length)h+='<div class="card">Aún no hay fotos. La primera prueba del viaje está por llegar.</div>';
   return h+[...list.map(([k,x])=>[x.at,(()=>{const c=ALL.find(c=>c[0]===x.c);return `<div class="card">${x.video?`<video controls preload="metadata" src="${fotoUrl(x.id)}"`+' style="width:100%;border-radius:8px"></video>':`<div style="position:relative;overflow:hidden;border-radius:8px;line-height:0"><img loading="lazy" alt="Foto de ${name(x.p)}" src="${fotoUrl(x.id)}" style="width:100%">${peek(k)}</div>`}<div class="grow"><b>${name(x.p)}</b><div class="mute">${DAYS[x.day]} · ${c?c[2]:"Momento libre"}</div></div>${owner||x.p===mine?`<button data-a="delfoto" data-v="${esc(k)}">Borrar</button>`:""}</div>`})()]),...gasDue()].sort((a,b)=>b[0]-a[0]).map(x=>x[1]).join("");
 },
@@ -334,7 +407,7 @@ noche(){
     const o=order(scores(null)),shown=[2,1,0].slice(0,gala);
     let h="<h2>Gala final</h2>"+shown.map(k=>`<div class="card ${k===0?"lead":""}"><div class="big pos">${k+1}</div><div class="grow"><b class="big">${name(o[k][1])}</b></div><div class="big">${o[k][0]}</div></div>`).reverse().join("");
     if(gala<3)h+=`<button class="go" data-a="gala" data-v="${gala+1}">${["Revelar el tercer puesto","Revelar el segundo puesto","Y el campeón es…"][gala]}</button>`;
-    else h+="<h2>Premios especiales</h2>"+trophies();
+    else h+="<h2>Premios especiales</h2>"+trophies()+resumen();
     return h+'<button data-a="gala" data-v="-1">Salir de la gala</button>';
   }
   let h='<h2>La última bajada</h2><div class="mute">Elegid nivel. Atrevido y Fuera de pista, solo si apetece a todos. Nadie toca ni besa a quien no quiera.</div><div class="chips">'+LEVELS.map(([k,l])=>`<button class="${k===level?"on":""}" data-a="level" data-v="${k}"><span class="sign" style="display:inline-block;background:var(--${k});border:1px solid var(--mute);vertical-align:-2px"></span> ${l}</button>`).join("")+"</div>";
@@ -356,6 +429,7 @@ juez(){
   let h=`<h2>Castigo de ${DAYS[day]}</h2>`+(o[0][0]===low?'<div class="card">Aún no hay último: todos empatan.</div>':`<div class="card"><div class="grow"><b>Último: ${last.join(" y ")}</b><div>${pun?esc(pun):"Sin castigo sorteado"}</div></div>${owner?'<button class="go" data-a="punish">Sortear</button>':""}</div>`);
   if(!owner)return h+rules+'<button data-a="admin">Soy el organizador</button>';
   h+='<h2>Reto relámpago</h2><div class="card"><div class="grow">Sale un reto sorpresa para todos. 30 minutos, 25 puntos.</div><button class="go" data-a="launch">Lanzar</button></div>';
+  h+=`<h2>Confirmación de retos</h2><div class="card"><div class="grow">Los retos de 20 puntos o más, los secretos y los relámpagos suman cuando otro jugador o el juez los confirma.<div class="mute">Ahora: <b>${S.cfg.confirm===false?"desactivada":"activada"}</b></div></div><button data-a="toggleconf">${S.cfg.confirm===false?"Activar":"Desactivar"}</button></div>`;
   h+='<h2>Jugadores y equipos</h2>'+S.cfg.names.map((n,i)=>`<div class="card"><input class="grow" id="n${i}" maxlength="20" value="${esc(n)}" aria-label="Nombre ${i+1}"><button data-a="team" data-v="${i}">Equipo ${S.cfg.teams[i]?"B":"A"}</button></div>`).join("");
   h+='<button class="go" data-a="names">Guardar nombres</button><button data-a="draw">Sortear equipos</button>';
   if(db){h+='<h2>Nombres elegidos</h2><div class="mute">Libera uno si alguien se ha equivocado. Sus puntos se conservan.</div>';
@@ -373,13 +447,36 @@ function flashBar(){
   const done=S.log[f.day+"-"+me+"-flash"+f.until];
   $("flash").innerHTML=`<div class="card lead"><div class="grow"><b>⚡ Relámpago · quedan ${left} min</b><div>${esc(FLASH[f.i]??"")}</div></div>${owner||mine!==null?`<button class="go" data-a="flash" ${done?"disabled":""}>${done?"Hecho":"Hecho: "+name(me)}</button>`:""}</div>`;
 }
+// aviso del día: reto de Gaspard y cuenta atrás
+const TRIP=[[2026,11,30],[2026,11,31],[2027,0,1],[2027,0,2],[2027,0,3]];
+function tripDay(){
+  const n=new Date(),t=new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime();
+  for(let d=0;d<5;d++)if(new Date(...TRIP[d]).getTime()===t)return d;
+  return new Date(...TRIP[0])>n?-1:5;
+}
+function dailyBar(){
+  const el=$("daily"),d=tripDay(),img='<img src="gaspard/gaspard.png" alt="" style="height:52px;margin-right:8px">';
+  if(!ready||d===5){el.innerHTML="";return}
+  if(d<0){const n=Math.ceil((new Date(...TRIP[0])-Date.now())/864e5);
+    el.innerHTML=`<div class="card">${img}<div class="grow"><b>Faltan ${n} día${n>1?"s":""} para Tourmalet</b><div class="mute">Gaspard ya tiene la maleta hecha.</div></div></div>`;return}
+  const g=GAS[d],[y,m,dd]=TRIP[d],left=new Date(y,m,dd+1)-Date.now(),h=Math.floor(left/36e5),mi=Math.floor(left%36e5/6e4),done=S.log[d+"-"+me+"-"+g[0]];
+  el.innerHTML=`<div class="card lead">${img}<div class="grow"><b>Reto de Gaspard de hoy</b><div>${esc(g[2])}</div><div class="mute">+${g[3]} pts · quedan ${h} h ${mi} min</div></div>${owner||mine!==null?`<button class="go" data-a="gdone" data-v="${d}">${done?"✓ Hecho":"Hecho"}</button>`:""}</div>`;
+}
+let ip=null;
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();ip=e;instBar()});
+function instBar(){
+  const el=$("install"),std=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+  if(std||ls.get("noinst")||!ready){el.innerHTML="";return}
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  el.innerHTML=`<div class="card"><div class="grow"><b>Instálala como app</b><div class="mute">${ip?"Un toque y queda en tu pantalla de inicio.":ios?"Toca Compartir y «Añadir a pantalla de inicio».":"Menú ⋮ del navegador y «Instalar aplicación» o «Añadir a pantalla de inicio»."}</div></div>${ip?'<button class="go" data-a="inst">Instalar</button>':""}<button data-a="noinst">Ahora no</button></div>`;
+}
 function render(force){
-  flashBar();
+  flashBar();dailyBar();instBar();
   $("days").innerHTML=DAYS.map((d,i)=>`<button class="${i===day?"on":""}" data-a="day" data-v="${i}">${d}</button>`).join("");
   $("nav").innerHTML=[["rank","🏆<br>Ranking"],["retos","🎿<br>Retos"],["cartas","🃏<br>Cartas"],["fotos","📷<br>Fotos"],["noche","🌙<br>Noche"],["juez","⚖️<br>Juez"]].map(([k,l])=>`<button class="${k===tab?"on":""}" data-a="tab" data-v="${k}">${l}</button>`).join("");
   // no repintar mientras alguien escribe o elige
   if(!force&&/INPUT|SELECT/.test(document.activeElement?.tagName))return;
-  const choosing=db&&ready&&uid&&mine===null&&!spectator;
+  const choosing=db&&ready&&fresh&&uid&&mine===null&&!spectator;
   $("nav").hidden=choosing;
   if(!ready){$("nav").hidden=true;$("view").innerHTML='<div class="card">Cargando el marcador… Si no aparece, revisa la cobertura y recarga.</div>';return}
   $("view").innerHTML=choosing?who():VIEWS[tab]();
@@ -388,20 +485,28 @@ const cfg=ch=>save("config","main",{...S.cfg,...ch});
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-a]");if(!b)return;
   const a=b.dataset.a,v=b.dataset.v;
-  if(!owner&&db&&mine===null&&["n","secret","flash","wild"].includes(a)){spectator=false;pick=null;render(true);toast("Elige tu nombre para apuntar.");return}
-  if(!owner&&["res","unwild","punish","launch","team","draw","names","close","free","me"].includes(a))return;
+  if(!owner&&db&&mine===null&&["n","secret","flash","wild","conf","gdone"].includes(a)){spectator=false;pick=null;render(true);toast("Elige tu nombre para apuntar.");return}
+  if(!owner&&["res","unwild","punish","launch","team","draw","names","close","free","me","toggleconf"].includes(a))return;
   if(a==="tab"){tab=v;window.scrollTo(0,0)}
   else if(a==="day"){day=+v;ls.set("day",day)}
   else if(a==="me"){me=+v;ls.set("me",me)}
   else if(a==="n"){const id=day+"-"+me+"-"+v,n=(S.log[id]?.n||0)+ +b.dataset.d;save("log",id,n>0?{p:me,day,c:v,n}:null)}
   else if(a==="peek"){const s=$("secret");holding=!holding;s.textContent=holding?SECRET[(me+day*3)%SECRET.length]:"Que nadie mire la pantalla.";return}
   else if(a==="secret"){const id=day+"-"+me+"-secret";save("log",id,S.log[id]?null:{p:me,day,c:"secret",n:1})}
-  else if(a==="flash"){const f=S.cfg.flash;save("log",f.day+"-"+me+"-flash"+f.until,{p:me,day:f.day,c:"flash",n:1})}
+  else if(a==="flash"){const f=S.cfg.flash;save("log",f.day+"-"+me+"-flash"+f.until,{p:me,day:f.day,c:"flash",n:1,u:f.until})}
   else if(a==="wild"){const w={type:v,p:me,day,done:null};
     if(v==="doble")w.c=$("sd").value;
     if(v==="robo")w.target=+$("sr").value;
     if(v==="encargo"){w.target=+$("se").value;w.text=$("st").value.trim();if(!w.text){toast("Escribe el reto primero.");return}}
     b.blur();save("wild",v+"-"+me,w)}
+  else if(a==="conf"){const [d,t,k,n]=v.split("|");
+    if(owner)save("conf",`${d}-${t}-J-${k}`,{p:+t,day:+d,target:+t,c:k,n:+n},true);
+    else if(mine!==null&&mine!==+t)save("conf",`${d}-${mine}-${t}-${k}`,{p:mine,day:+d,target:+t,c:k,n:+n})}
+  else if(a==="toggleconf")cfg({confirm:S.cfg.confirm===false});
+  else if(a==="gdone"){const g=GAS[+v][0],id=v+"-"+me+"-"+g;save("log",id,S.log[id]?null:{p:me,day:+v,c:g,n:1})}
+  else if(a==="inst"){ip?.prompt();ip=null;instBar();return}
+  else if(a==="noinst"){ls.set("noinst",1);instBar();return}
+  else if(a==="copyres"){const t=resumenTxt();(navigator.clipboard?.writeText(t)??Promise.reject()).then(()=>toast("Copiado")).catch(()=>toast("No se pudo copiar en este móvil."));return}
   else if(a==="res")save("wild",v,{...S.wild[v],done:b.dataset.d==="1"});
   else if(a==="unwild")save("wild",v,null);
   else if(a==="punish")cfg({punish:{...S.cfg.punish,[day]:PUNISH[Math.random()*PUNISH.length|0]}});
@@ -444,20 +549,24 @@ document.addEventListener("focusout",()=>setTimeout(()=>{if(!/INPUT|SELECT|BUTTO
 const fotoUrl=id=>SB_URL+"/storage/v1/object/public/fotos/"+id;
 const valid=e=>e&&e.p>=0&&e.p<8&&e.day>=0&&e.day<5&&["target","m","f","first","last"].every(k=>e[k]===undefined||(Number.isInteger(e[k])&&e[k]>=0&&e[k]<8));
 function local(msg){const c=ls.get("copa");if(c)Object.assign(S,c);$("status").textContent=msg;render(true)}
-render(true);setInterval(flashBar,20000);
+render(true);setInterval(flashBar,20000);setInterval(dailyBar,60000);
 (async()=>{
   db=window.claude?.use?await window.claude.use("db"):null;
   if(!db){$("status").textContent="No se puede conectar. Revisa la cobertura y recarga la página.";$("view").innerHTML="";$("nav").hidden=true;return}
   const user=await window.claude.use("user");
-  uid=await user?.id()??null;owner=!!(await user?.isOwner());
+  uid=await user?.id()??null;
+  try{owner=!!(await user?.isOwner());ls.set("own:"+uid,owner)}catch(e){owner=ls.get("own:"+uid)??false}
   assets=await window.claude.use("assets");
-  const slow=setTimeout(()=>$("status").textContent="Sin conexión: puede que el marcador no esté al día.",10000);
+  const sn=ls.get("snap");
+  if(sn&&sn.uid===uid&&sn.P){P=sn.P;J=sn.J||{};S.cfg={...BASE,...sn.cfg};overlay();ready=true;rebuild();stat();render(true)}
+  const slow=setTimeout(stat,10000);
   const got={};
-  const done=(k,fromCache)=>{if(!fromCache)got[k]=true;if(got.players&&got.config){ready=true;clearTimeout(slow);$("status").textContent="● Marcador compartido en directo"}rebuild();render()};
-  const fail=()=>{clearTimeout(slow);$("status").textContent="No se puede leer el marcador compartido."};
-  db.collection("players").onSnapshot(q=>{P={};q.docs.forEach(d=>{const x=d.data();if(Number.isInteger(x.slot)&&x.slot>=0&&x.slot<8)P[d.id]=x});done("players",q.metadata.fromCache)},fail);
-  db.collection("config").onSnapshot(q=>{S.cfg={...BASE};J={};q.docs.forEach(d=>{if(d.id==="main")S.cfg={...BASE,...d.data()};if(d.id==="judge")J=d.data()});done("config",q.metadata.fromCache)},fail);
+  const done=(k,fromCache)=>{if(!fromCache)got[k]=true;if(got.players&&got.config){ready=fresh=true;clearTimeout(slow);ls.set("snap",{uid,P,J,cfg:S.cfg,at:Date.now()});stat()}rebuild();render()};
+  const fail=()=>{clearTimeout(slow);fresh=false;stat()};
+  db.collection("players").onSnapshot(q=>{P={};q.docs.forEach(d=>{const x=d.data();if(Number.isInteger(x.slot)&&x.slot>=0&&x.slot<8)P[d.id]=x});overlay();done("players",q.metadata.fromCache)},fail);
+  db.collection("config").onSnapshot(q=>{S.cfg={...BASE};J={};q.docs.forEach(d=>{if(d.id==="main")S.cfg={...BASE,...d.data()};if(d.id==="judge")J=d.data()});overlay();done("config",q.metadata.fromCache)},fail);
 })();
 </script>
+<script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
 </body>
 </html>
