@@ -20,13 +20,16 @@
 :root[data-theme="dark"]{--bg:#08111f;--card:#111e33;--ink:#eaf2fb;--mute:#94a7c2;--line:#233552;--head:#16294a;--negra:#e8eef6;color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font:15px/1.4 Barlow,system-ui,sans-serif}
-.wrap{max-width:620px;margin:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px 100px;display:flex;flex-direction:column;gap:12px}
+.wrap{max-width:620px;margin:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:calc(14px + env(safe-area-inset-top,0px)) 100px;display:flex;flex-direction:column;gap:12px}
 h1,h2,.big{font-family:'Barlow Condensed',Impact,sans-serif;text-transform:uppercase;margin:0;line-height:1}
 h1{font-size:40px;font-style:italic;font-weight:800}
 h2{font-size:22px;margin-top:10px}
 #view{display:flex;flex-direction:column;gap:12px;min-width:0}
 header{background:var(--head);color:var(--head-ink);border-radius:14px;padding:18px 16px;border-bottom:6px solid var(--acc)}
 header p{margin:6px 0 0;opacity:.8}
+header.mini{padding:10px 16px;border-bottom-width:4px}header.mini h1{font-size:24px}header.mini p{display:none}
+#days{gap:5px}#days button{flex:1 0 auto;padding:8px 7px;font-size:14px}
+#note:empty,#flash:empty,#daily:empty,#install:empty{display:none}
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-weight:600;min-height:40px}
@@ -47,8 +50,20 @@ button.go{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
 .step button{width:40px}
 input,select{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px;min-width:0}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))}
-nav button{flex:1;max-width:150px;padding:9px 0;font-size:12px}
-#toast{position:fixed;left:16px;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;text-align:center}
+nav button{position:relative;flex:1;max-width:150px;padding:9px 0;font-size:12px}
+nav i{position:absolute;top:3px;right:12%;min-width:18px;height:18px;border-radius:9px;background:var(--roja);color:#fff;font:700 11px/18px Barlow,sans-serif;text-align:center}
+.chips small{display:block;font-weight:500;opacity:.7;font-size:11px}
+.pl{width:100%;text-align:left;font-weight:400}
+.det{flex-basis:100%;border-top:1px solid var(--line);padding-top:8px;font-size:14px}
+.det div{display:flex;gap:10px;justify-content:space-between}
+details summary{cursor:pointer;font-weight:700}
+details ol{margin:8px 0 0;padding-left:20px}
+#full{position:fixed;inset:0;z-index:20;background:#050b16;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px));text-align:center}
+#full img.f{max-width:100%;max-height:78vh;object-fit:contain}
+#full .n{font:800 150px/1 'Barlow Condensed',Impact,sans-serif}
+#full .u{font-size:30px;letter-spacing:4px;max-width:300px}
+#full button,#full a{background:#fff;color:#0d1b2e;border:0;border-radius:8px;padding:12px 18px;font-weight:700;text-decoration:none}
+#toast{position:fixed;z-index:30;left:16px;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;text-align:center}
 body{margin:0}[hidden]{display:none!important}
 </style>
 </head>
@@ -56,6 +71,7 @@ body{margin:0}[hidden]{display:none!important}
 <div class="wrap">
 <header><h1>Copa Tourmalet</h1><p>8 riders. 5 días. Una sola gloria.</p></header>
 <div id="status" class="mute">Conectando…</div>
+<div id="note"></div>
 <div id="flash"></div>
 <div id="daily"></div>
 <div id="install"></div>
@@ -63,8 +79,9 @@ body{margin:0}[hidden]{display:none!important}
 <main id="view"></main>
 </div>
 <div id="toast" role="status" hidden></div>
-<input id="file" type="file" accept="image/*,video/mp4,video/webm,video/quicktime" style="position:fixed;left:-999px;opacity:0" aria-label="Foto o vídeo">
+<input id="file" type="file" accept="image/*,video/mp4,video/webm,video/quicktime" style="position:fixed;left:-999px;opacity:0" multiple aria-label="Fotos o vídeos">
 <nav id="nav"></nav>
+<div id="full" hidden></div>
 <script src="supabase.js"></script>
 <script>
 // conexión con Supabase
@@ -72,6 +89,8 @@ const SB_URL="https://zldkkubydvxshwywjpjb.supabase.co";
 const SB_KEY="sb_publishable_2fW_lLnCXoESe3ZRjc5nzw_HriYn53u";
 window.claude=(()=>{
   let sb,listeners=[],started;
+  // sin cobertura no se espera: se sigue con lo guardado en el móvil
+  const soonOr=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new TypeError("network")),ms))]);
   const check=r=>{if(r.error)throw r.error;return r.data};
   async function refresh(){
     for(const [name,next,fail] of listeners){
@@ -80,6 +99,8 @@ window.claude=(()=>{
       catch(e){console.error(e);if(e?.code==="PGRST301"||/JWT/i.test(e?.message||"")){await sb.auth.signOut({scope:"local"});location.reload();return}fail?.(e)}
     }
   }
+  // sin sesión válida no se escribe: el cambio espera en la cola
+  async function live(){if(!(await sb.auth.getSession()).data.session)throw new TypeError("network")}
   async function start(){
     var store;const mem={};store={
       getItem:k=>{try{const v=localStorage.getItem(k);if(v!==null)return mem[k]=v}catch(e){}return mem[k]??null},
@@ -88,24 +109,26 @@ window.claude=(()=>{
     sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{storage:store}});
     let session=null,saved=null;
     try{saved=JSON.parse(store.getItem("sb-zldkkubydvxshwywjpjb-auth-token"))?.user?.id||null}catch(e){}
-    try{session=(await sb.auth.getSession()).data.session}catch(e){}
+    try{session=await soonOr(sb.auth.getSession().then(r=>r.data.session),saved?(navigator.onLine?2500:300):20000)}catch(e){if(saved)session={user:{id:saved}}}
     if(!session&&saved&&!navigator.onLine)session={user:{id:saved}};
     if(!session){try{session=check(await sb.auth.signInAnonymously()).session}catch(e){if(!saved)throw e;session={user:{id:saved}}}}
     let t;const soon=()=>{clearTimeout(t);t=setTimeout(refresh,250)};
     sb.channel("copa").on("postgres_changes",{event:"*",schema:"public"},soon).subscribe();
     setInterval(refresh,30000);addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()});addEventListener("online",refresh);
     window.becomeAdmin=async p=>!!check(await sb.rpc("claim_admin",{p}));
+    window.gameApi={code:async()=>check(await sb.rpc("my_code")),recover:async(p_slot,p_code)=>check(await sb.rpc("recover_name",{p_slot,p_code})),refresh};
     return session.user.id;
   }
   const db={
     collection:name=>({onSnapshot:(next,fail)=>{listeners.push([name,next,fail]);setTimeout(refresh,0)}}),
     doc:path=>{const [t,id]=path.split("/");return{
       set:async d=>{
+        await live();
         if(t==="config"){check(await sb.from(t).upsert({id,data:d}))}
         else{const {slot,...data}=d;
           if(!check(await sb.from(t).update({data}).eq("uid",id).select("uid")).length)check(await sb.from(t).insert({uid:id,slot,data}))}
         refresh()},
-      delete:async()=>{check(await sb.from(t).delete().eq("uid",id));refresh()}}}
+      delete:async()=>{await live();check(await sb.from(t).delete().eq("uid",id));refresh()}}}
   };
   const assets={
     upload:async blob=>{
@@ -117,7 +140,7 @@ window.claude=(()=>{
   };
   return{use:async n=>{
     try{const uid=await(started??=start());
-      return n==="db"?db:n==="assets"?assets:{id:async()=>uid,isOwner:async()=>!!check(await sb.rpc("is_admin"))}}
+      return n==="db"?db:n==="assets"?assets:{id:async()=>uid,isOwner:async()=>!!check(await soonOr(sb.rpc("is_admin"),navigator.onLine?4000:300))}}
     catch(e){console.error(e);return null}
   }};
 })();
@@ -139,13 +162,18 @@ const GAS=[
 ["gas2","Reto de Gaspard","Gaspard quiere un brindis en lo alto con lo que cada uno quiera (vale chocolate o refresco). Foto de todos con el vaso en alto",25,1],
 ["gas3","Reto de Gaspard","Gaspard quiere un muñeco de nieve con gorro y gafas. Foto con el muñeco",25,1],
 ["gas4","Reto de Gaspard","Gaspard se despide: foto del grupo saludando con cara de pena a la montaña",25,1]];
-const ALL=[...SKI,...ROAD,...GAS];
+const NYE=[
+["uvas","Nochevieja","Las 12 uvas a tiempo y sin reírte",15,1],
+["rojo","Nochevieja","Llevar algo rojo a la vista en la cena",10,1],
+["discurso","Nochevieja","Brindis con discurso de un minuto (vale con refresco)",15,1],
+["bonne","Nochevieja","Felicitar el año en francés a un desconocido: «Bonne année !»",15,1]];
+const ALL=[...SKI,...ROAD,...GAS,...NYE];
 const SECRET=["Di «¡Allez, allez!» a un desconocido en el remonte","Consigue que alguien te haga una foto de portada de revista","Cuela la palabra «raclette» en 3 conversaciones sin que te pillen","Choca los cinco a 3 compañeros en marcha, despacio y en llano","Narra una bajada de otro como comentarista de la tele","Invita a alguien del grupo a un chocolate o un café","Consigue que dos del grupo canten contigo en el telesilla","Haz un brindis solemne por alguien sin reírte"];
 const FLASH=["Foto del grupo entero saltando","El primero en traer una foto de un perro","Mejor ángel en la nieve","Muñeco de nieve de un palmo","Mejor imitación de monitor de esquí","Selfie con alguien que no sea del grupo (pidiendo permiso)"];
 const PUNISH=["Cargar con las compras mañana","Hacer la cena","Fregar todo","Llevar un accesorio ridículo esquiando","Ser el fotógrafo oficial del grupo","Dar un discurso de homenaje al líder","Elegir canción vergonzosa y bailarla"];
 const BASE={names:["Alexia","Álvaro","Lluna","Javi","David","Paupe","Polonk","Elías"],teams:[0,0,0,0,1,1,1,1],flash:null};
-const S={log:{},wild:{},vote:{},conf:{},cfg:{...BASE},fotos:{}};
-const KEYS=["log","wild","vote","fotos","conf"];
+const S={log:{},wild:{},vote:{},conf:{},like:{},caps:{},cfg:{...BASE},fotos:{}};
+const KEYS=["log","wild","vote","fotos","conf","like","caps"];
 let assets=null,uid=null,owner=true,mine=null,ready=false,fresh=false,pick=null,spectator=false,P={},J={},queue={};
 let db=null,tab="rank",day=0,me=0,holding=false;
 const $=id=>document.getElementById(id);
@@ -182,7 +210,7 @@ function flush(path){
     if(outbox[path]===snap){delete outbox[path];ls.set("outbox",outbox)}
     stat();
   }).catch(e=>{
-    const net=!e||!e.code||/fetch|network|load failed/i.test(e.message||"");
+    const net=!/^(22|23|42)/.test(e?.code||"");
     if(net){if(Date.now()-(flush.t||0)>8000){flush.t=Date.now();toast("Sin cobertura: guardado en el móvil, se enviará solo.")}}
     else{delete outbox[path];ls.set("outbox",outbox);toast("No se ha guardado: "+(e.message||"error"))}
     stat();
@@ -226,6 +254,15 @@ async function release(u){
   if(holder(doc.slot)===u){J=clone(J);KEYS.forEach(k=>J[k]={...J[k],...doc[k]});await write("config/judge",J)}
   delete P[u];await write("players/"+u,null);rebuild();render();
 }
+// el organizador borra puntos y fotos; nombres y equipos se quedan
+async function reset(){
+  const ids=photos().map(([,x])=>x.id);
+  J={};Object.keys(P).forEach(u=>P[u]={slot:P[u].slot,at:P[u].at});
+  await Promise.all([write("config/judge",{}),...Object.keys(P).map(u=>write("players/"+u,P[u]))]);
+  cfg({flash:null,punish:{},closed:{},note:""});
+  await Promise.all(ids.map(i=>assets?.delete(i).catch(()=>{})));
+  rebuild();render(true);toast(Object.keys(outbox).length?"Borrado aquí. Falta enviarlo cuando haya cobertura.":"Todo a cero.");
+}
 // reduce la foto antes de subirla
 async function shrink(file){
   if(!file.type.startsWith("image/"))return file;
@@ -243,7 +280,10 @@ async function upload(file,c){
     toast("¡Subida!");
   }catch(e){toast(e?.code==="too_large"?"Pesa demasiado (máximo 32 MB).":e?.code==="unsupported_type"?"Formato no admitido. Usa una foto o un vídeo MP4.":"No se ha podido subir: "+(e?.message||"revisa la cobertura"))}
 }
-const items=d=>[...(road(d)?ROAD:SKI),GAS[d]];
+const items=d=>[...(road(d)?ROAD:SKI),...(d===1?NYE:[]),GAS[d]];
+const secretOf=(p,d)=>SECRET[(p+d*3)%SECRET.length];
+const title=e=>e.c==="secret"?"Reto secreto: "+secretOf(e.p,e.day):e.c==="flash"?"Reto relámpago"+(FLASH[e.i]?": "+FLASH[e.i]:""):ALL.find(c=>c[0]===e.c)?.[2]||"Reto";
+const nPend=()=>pending().filter(e=>owner||(mine!==null&&e.p!==mine)).length;
 // retos de 20 puntos o más, secretos y relámpagos: suman cuando otro jugador o el juez los confirma
 const needC=e=>S.cfg.confirm!==false&&(e.c==="secret"||e.c==="flash"||(ALL.find(x=>x[0]===e.c)?.[3]??0)>=20);
 function conf(e){
@@ -257,8 +297,7 @@ function ptsOf(e){const c=ALL.find(x=>x[0]===e.c),n=conf(e);return e.c==="secret
 function pendingHtml(){
   const l=pending().filter(e=>owner||(mine!==null&&e.p!==mine));
   if(!l.length)return"";
-  const nm=e=>e.c==="secret"?"Reto secreto":e.c==="flash"?"Reto relámpago":ALL.find(c=>c[0]===e.c)?.[2]||e.c;
-  return '<h2>Por confirmar</h2><div class="mute">Si lo has visto, confírmalo. Sin confirmación no suma.</div>'+l.slice(0,12).map(e=>`<div class="card"><div class="grow"><b>${name(e.p)}</b> · ${esc(nm(e))}${e.n>1?" ×"+e.n:""}<div class="mute">${DAYS[e.day]}</div></div><button class="go" data-a="conf" data-v="${e.day}|${e.p}|${e.c}${e.u||""}|${e.n}">Lo vi ✓</button></div>`).join("");
+  return '<h2>Por confirmar</h2><div class="mute">Si lo has visto, confírmalo. Sin confirmación no suma.</div>'+l.map(e=>`<div class="card"><div class="grow"><b>${name(e.p)}</b> · ${esc(title(e))}${e.n>1?" ×"+e.n:""}<div class="mute">${DAYS[e.day]}</div></div><button class="go" data-a="conf" data-v="${e.day}|${e.p}|${e.c}${e.u||""}|${e.n}">Lo vi ✓</button></div>`).join("");
 }
 // puntos por jugador; d = null para el total
 function scores(d,filter){
@@ -322,6 +361,8 @@ function peek(k){
   return`<img src="gaspard/peek.png" alt="" aria-hidden="true" style="position:absolute;width:20%;pointer-events:none;${st}">`;
 }
 const photos=()=>Object.entries(S.fotos).filter(([,x])=>/^[\w-]+\/[\w.-]+$/.test(x.id));
+const likeId=(k,x)=>x.day+"-"+me+"-"+k.replaceAll("-","_");
+const likes=k=>Object.values(S.like).filter(l=>l.k===k).length;
 function gasDue(){
   const now=Date.now(),all=/gaspar/.test(location.search),o=[];
   for(let d=0;d<5;d++)for(let sl=0;sl<2;sl++){
@@ -340,7 +381,7 @@ function draw(){
   if(!decks[level]?.length)decks[level]=NIGHT[level].map(c=>[Math.random(),c]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
   const a=who.splice(Math.random()*who.length|0,1)[0],b=who[Math.random()*who.length|0],[k,t]=decks[level].pop(),isG=Math.random()<.16;if(isG)decks[level].push([k,t]);
   ls.set("decks2",decks);
-  const gt=GASN[Math.random()*GASN.length|0];card=isG?["Gaspard",gt.replaceAll("{a}",S.cfg.names[a]).replaceAll("{b}",S.cfg.names[b]),1]:[k,t.replaceAll("{a}",S.cfg.names[a]).replaceAll("{b}",S.cfg.names[b])];turn++;
+  const gt=GASN[Math.random()*GASN.length|0];card=isG?["Gaspard",gt.replaceAll("{a}",S.cfg.names[a]).replaceAll("{b}",S.cfg.names[b]),1]:[k,t.replaceAll("{a}",S.cfg.names[a]).replaceAll("{b}",S.cfg.names[b])];turn++;awake();
 }
 // resumen final del viaje
 function tally(k){const c=Array(8).fill(0);Object.values(S.vote).forEach(v=>{if(v[k]!==undefined)c[v[k]]++});const [n,i]=order(c)[0];return n>0?`${S.cfg.names[i]} (${n} voto${n>1?"s":""})`:"—"}
@@ -354,21 +395,51 @@ function resumen(){
   h+=row("Puntos repartidos",scores(null).reduce((a,b)=>a+b,0))+row("Retos cumplidos",n(()=>true))+row("Pistas negras bajadas",n(e=>e.c==="negra"))+row("Fotos y vídeos",Object.keys(S.fotos).length)+row("Comodines jugados",Object.keys(S.wild).length);
   h+="<h2>Ganador de cada día</h2>"+[0,1,2,3,4].filter(d=>Object.values(S.log).some(e=>e.day===d)).map(d=>{const [v,i]=order(scores(d))[0];return `<div class="card"><div class="grow">${DAYS[d]}</div><b>${name(i)}</b><div class="big">${v}</div></div>`}).join("");
   h+=`<div class="card"><div class="grow">🔥 Momentazo del viaje</div><b>${esc(tally("m"))}</b></div><div class="card"><div class="grow">🤕 La peor caída</div><b>${esc(tally("f"))}</b></div>`;
-  const ph=photos().map(x=>x[1]).filter(x=>!x.video).sort((a,b)=>b.at-a.at).slice(0,6);
-  if(ph.length)h+='<h2>Fotos del viaje</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">'+ph.map(x=>`<img loading="lazy" alt="" src="${fotoUrl(x.id)}" style="width:100%;border-radius:8px">`).join("")+"</div>";
+  const pics=photos().filter(([,x])=>!x.video).sort((a,b)=>likes(b[0])-likes(a[0])||b[1].at-a[1].at),ph=pics.map(x=>x[1]).slice(0,6);
+  if(pics.length&&likes(pics[0][0]))h+=`<div class="card"><div class="grow">📷 Foto del viaje, con ${likes(pics[0][0])} ❤️</div><b>${name(pics[0][1].p)}</b></div>`;
+  const cps=Object.values(S.caps);
+  if(cps.length)h+="<h2>Cápsula del tiempo</h2>"+cps.map(c=>`<div class="card"><div class="grow"><b>${name(c.p)}</b> escribió: «${esc(c.text)}»</div></div>`).join("");
+  if(ph.length)h+='<h2>Fotos del viaje</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">'+ph.map(x=>`<img loading="lazy" alt="" src="${esc(fotoUrl(x.id))}" style="width:100%;border-radius:8px">`).join("")+"</div>";
   return h+'<div class="card"><img src="gaspard/gaspard-santa.png" alt="Gaspard" style="height:70px;margin-right:10px"><div class="grow"><b>Gaspard</b><div>Ha sido un placer. Volved a Tourmalet cuando queráis.</div></div></div><button data-a="copyres">Copiar resumen para WhatsApp</button>';
 }
+const ago=t=>{const m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<1?"ahora mismo":m<60?`hace ${m} min`:m<1440?`hace ${Math.round(m/60)} h`:`hace ${Math.round(m/1440)} d`};
+function events(){
+  const o=[];
+  Object.values(S.log).forEach(e=>e.at&&o.push([e.at,e.p,e.c==="secret"?"ha cumplido su reto secreto":title(e)+(e.n>1?" ×"+e.n:"")]));
+  Object.values(S.wild).forEach(w=>w.at&&o.push([w.at,w.p,w.type==="robo"?"roba 15 puntos a "+S.cfg.names[w.target]:w.type==="encargo"?"encarga a "+S.cfg.names[w.target]+": "+w.text:"juega su Doble"]));
+  photos().forEach(([,x])=>o.push([x.at,x.p,x.video?"ha subido un vídeo":"ha subido una foto"]));
+  return o.sort((a,b)=>b[0]-a[0]);
+}
+let seen=null;
+function news(){ // avisa de lo que hacen los demás con la app abierta
+  const l=events(),top=l[0]?.[0]??0;
+  if(seen!==null){const n=l.filter(e=>e[0]>seen&&e[1]!==me);if(n.length)toast(n.length>1?`${n.length} novedades en la Copa`:`${S.cfg.names[n[0][1]]}: ${n[0][2]}`)}
+  seen=Math.max(seen??0,top);
+}
+let openP=null;
+function detail(i){
+  let h="";
+  for(let d=0;d<5;d++){
+    const l=Object.values(S.log).filter(e=>e.p===i&&e.day===d),tot=scores(d)[i],own=l.reduce((a,e)=>a+ptsOf(e),0);
+    if(!l.length&&!tot)continue;
+    h+=`<div><b>${DAYS[d]}</b><b>${tot}</b></div>`+l.map(e=>`<div><span>${e.c==="secret"?"Reto secreto":esc(title(e))}${e.n>1?" ×"+e.n:""}</span><span>${conf(e)<e.n?"⏳ ":""}${ptsOf(e)}</span></div>`).join("")+(tot!==own?`<div><span>Comodines, voto y porra</span><span>${tot-own>0?"+":""}${tot-own}</span></div>`:"");
+  }
+  return `<div class="det" style="display:block">${h||"Aún no ha apuntado nada."}</div>`;
+}
+const HOW=`<details class="card" style="display:block"><summary>Cómo se juega</summary><ol><li>En <b>Retos</b> apuntas lo que haces cada día.</li><li>Lo que vale 20 puntos o más, los secretos y los relámpagos solo suman cuando otro pulsa «Lo vi ✓».</li><li>En <b>Cartas</b> tienes un reto secreto cada día de esquí y tres comodines para todo el viaje.</li><li>En <b>Fotos</b> subes las pruebas y das corazones a las de los demás.</li><li>Cada noche, en <b>Noche</b>: votáis el momentazo y la peor caída, y jugáis a las cartas.</li><li>La última noche se abre la gala y sale el campeón.</li></ol></details>`;
 const VIEWS={
 rank(){
   const t=scores(null),td=scores(day),o=order(t),np=pending().length;
-  let h="<h2>Clasificación general</h2>"+(np?`<div class="mute">⏳ ${np} reto${np>1?"s":""} esperan confirmación y aún no suman.</div>`:"")+o.map(([v,i],k)=>`<div class="card ${k===0&&v>0?"lead":""}"><div class="big pos">${k+1}</div><div class="grow"><b>${name(i)}</b><div class="mute">Equipo ${S.cfg.teams[i]?"B":"A"} · hoy ${td[i]}</div></div><div class="big">${v}</div></div>`).join("");
+  let h=HOW+"<h2>Clasificación general</h2>"+(np?`<div class="mute">⏳ ${np} reto${np>1?"s":""} esperan confirmación y aún no suman.</div>`:"")+o.map(([v,i],k)=>`<button class="card pl ${k===0&&v>0?"lead":""}" data-a="open" data-v="${i}" aria-expanded="${openP===i}"><div class="big pos">${1+t.filter(x=>x>v).length}</div><div class="grow"><b>${name(i)}</b><div class="mute">Equipo ${S.cfg.teams[i]?"B":"A"} · ${DAYS[day]}: ${td[i]}</div></div><div class="big">${v}</div>${openP===i?detail(i):""}</button>`).join("")+'<div class="mute">Toca a alguien para ver de dónde salen sus puntos.</div>';
+  const ev=events().slice(0,6);
+  if(ev.length)h+='<h2>Lo último</h2><div class="card" style="display:block">'+ev.map(([at,p,x])=>`<div style="padding:4px 0"><b>${name(p)}</b> · ${esc(x)} <span class="mute">${ago(at)}</span></div>`).join("")+"</div>";
   h+='<h2>Por equipos</h2><div class="mute">Media por persona, para que sea justo aunque los equipos no estén igualados.</div>';
   [0,1].forEach(k=>{const m=t.map((v,i)=>i).filter(i=>S.cfg.teams[i]===k);h+=row(`<b>Equipo ${k?"B":"A"}</b><div class="mute">${m.map(name).join(", ")}</div>`,m.length?Math.round(m.reduce((a,i)=>a+t[i],0)/m.length):0)});
   h+="<h2>Trofeos en juego</h2>"+trophies();
   return h+'<button data-a="copy">Copiar clasificación para WhatsApp</button>';
 },
 retos(){
-  let h=pendingHtml()+'<div class="mute">Apuntando puntos a:</div>'+chips(me,"me"),g="";
+  let h=Object.values(S.wild).filter(w=>w.type==="encargo"&&w.done===null&&w.target===me).map(w=>`<div class="card lead"><div class="grow"><b>📜 Encargo de ${name(w.p)}</b><div>${esc(w.text)}</div><div class="mute">Si lo cumples, +15. Si no, −15. Lo decide el juez.</div></div></div>`).join("")+pendingHtml()+'<div class="mute">Apuntando puntos a:</div>'+chips(me,"me"),g="";
   items(day).forEach(([id,grp,txt,p,mx,col])=>{
     if(grp!==g){g=grp;h+=grp==='Reto de Gaspard'?`<h2><img src="gaspard/gaspard.png" alt="" style="height:34px;vertical-align:middle;margin-right:8px">${grp}</h2>`:`<h2>${grp}</h2>`}
     const n=S.log[day+"-"+me+"-"+id]?.n||0;
@@ -400,7 +471,7 @@ fotos(){
   }
   const list=photos().sort((a,b)=>b[1].at-a[1].at);
   if(!list.length&&!gasDue().length)h+='<div class="card">Aún no hay fotos. La primera prueba del viaje está por llegar.</div>';
-  return h+[...list.map(([k,x])=>[x.at,(()=>{const c=ALL.find(c=>c[0]===x.c);return `<div class="card">${x.video?`<video controls preload="metadata" src="${fotoUrl(x.id)}"`+' style="width:100%;border-radius:8px"></video>':`<div style="position:relative;overflow:hidden;border-radius:8px;line-height:0"><img loading="lazy" alt="Foto de ${name(x.p)}" src="${fotoUrl(x.id)}" style="width:100%">${peek(k)}</div>`}<div class="grow"><b>${name(x.p)}</b><div class="mute">${DAYS[x.day]} · ${c?c[2]:"Momento libre"}</div></div>${owner||x.p===mine?`<button data-a="delfoto" data-v="${esc(k)}">Borrar</button>`:""}</div>`})()]),...gasDue()].sort((a,b)=>b[0]-a[0]).map(x=>x[1]).join("");
+  return h+[...list.map(([k,x])=>[x.at,(()=>{const c=ALL.find(c=>c[0]===x.c);return `<div class="card">${x.video?`<video controls preload="metadata" src="${esc(fotoUrl(x.id))}"`+' style="width:100%;border-radius:8px"></video>':`<div style="position:relative;overflow:hidden;border-radius:8px;line-height:0"><img loading="lazy" alt="Foto de ${name(x.p)}" src="${esc(fotoUrl(x.id))}" data-a="zoom" style="width:100%;cursor:zoom-in">${peek(k)}</div>`}<div class="grow"><b>${name(x.p)}</b><div class="mute">${DAYS[x.day]} · ${c?c[2]:"Momento libre"}</div></div><button data-a="like" data-v="${esc(k)}" aria-label="Me gusta" aria-pressed="${!!S.like[likeId(k,x)]}">${S.like[likeId(k,x)]?"❤️":"🤍"} ${likes(k)||""}</button>${owner||x.p===mine?`<button data-a="delfoto" data-v="${esc(k)}">Borrar</button>`:""}</div>`})()]),...gasDue()].sort((a,b)=>b[0]-a[0]).map(x=>x[1]).join("");
 },
 noche(){
   if(gala>=0){
@@ -410,7 +481,7 @@ noche(){
     else h+="<h2>Premios especiales</h2>"+trophies()+resumen();
     return h+'<button data-a="gala" data-v="-1">Salir de la gala</button>';
   }
-  let h='<h2>La última bajada</h2><div class="mute">Elegid nivel. Atrevido y Fuera de pista, solo si apetece a todos. Nadie toca ni besa a quien no quiera.</div><div class="chips">'+LEVELS.map(([k,l])=>`<button class="${k===level?"on":""}" data-a="level" data-v="${k}"><span class="sign" style="display:inline-block;background:var(--${k});border:1px solid var(--mute);vertical-align:-2px"></span> ${l}</button>`).join("")+"</div>";
+  let h=(day===1?'<h2>Las 12 uvas</h2><div class="card lead"><div class="grow">Cuenta atrás y campanadas en pantalla, también sin cobertura. Va con el reloj de este móvil.</div><button data-a="uvas" data-v="1">Ensayo</button><button class="go" data-a="uvas" data-v="0">Abrir</button></div>':'')+'<h2>La última bajada</h2><div class="mute">Elegid nivel. Atrevido y Fuera de pista, solo si apetece a todos. Nadie toca ni besa a quien no quiera.</div><div class="chips">'+LEVELS.map(([k,l])=>`<button class="${k===level?"on":""}" data-a="level" data-v="${k}"><span class="sign" style="display:inline-block;background:var(--${k});border:1px solid var(--mute);vertical-align:-2px"></span> ${l}</button>`).join("")+"</div>";
   h+='<div class="mute">Juegan esta noche (toca para quitar):</div><div class="chips">'+S.cfg.names.map((n,i)=>`<button class="${out.includes(i)?"":"on"}" data-a="out" data-v="${i}">${esc(n)}</button>`).join("")+"</div>";
   h+=`<div class="card lead"><div class="grow" style="flex-basis:100%;min-height:90px">${card?`${card[2]?'<img src="gaspard/gaspard.png" alt="Gaspard" style="height:64px;float:left;margin:0 10px 4px 0">':''}<div class="mute">${esc(card[0])} · carta ${turn}</div><div style="font-size:21px;font-weight:600">${esc(card[1])}</div>`:"Poned el móvil en el centro y sacad carta por turnos."}</div><button class="go grow" data-a="card">Sacar carta</button>${card?'<button class="grow" data-a="pena">No cumple: penalización</button>':""}${pena?`<div style="flex-basis:100%"><b>Penalización:</b> ${esc(pena)}</div>`:""}</div><div class="mute">Con o sin alcohol, a sorbos. Cualquiera puede pasar de una carta sin dar explicaciones. No da puntos para la Copa.</div>`;
   h+='<h2>Voto y porra</h2><div class="mute">Soy:</div>'+chips(me,"me");
@@ -420,28 +491,35 @@ noche(){
   h+=pick("m","Momentazo del día","El más votado gana 25 pts",false,closed)+pick("f","La peor caída","El más votado gana 10 pts",false,closed);
   const n=Object.values(S.vote).filter(x=>x.day===day&&x.m!==undefined).length;
   h+=`<div class="card"><div class="grow">${closed?"Día cerrado: voto y porra ya suman.":`Han votado ${n} de 8. Los puntos salen al cerrar.`}</div>${owner?`<button data-a="close">${closed?"Reabrir":"Cerrar el día"}</button>`:""}</div>`;
-  return h+'<h2>Nochevieja</h2><button class="go" data-a="gala" data-v="0">Abrir la gala final</button>';
+  const cp=S.caps["0-"+me+"-cap"];
+  h+=`<h2>Cápsula del tiempo</h2><div class="card"><div class="grow" style="flex-basis:100%">Escribe una predicción del viaje o un propósito para 2027. Se abre en la gala.<div class="mute">${Object.keys(S.caps).length} de 8 guardadas.</div></div>${cp?'<b class="grow">Guardada y cerrada 🔒</b><button data-a="uncap">Reescribir</button>':'<input id="cap" class="grow" maxlength="140" placeholder="En este viaje…" aria-label="Tu predicción"><button class="go" data-a="cap">Guardar</button>'}</div>`;
+  return h+'<h2>Última noche</h2><div class="mute">La gala enseña el podio, los premios y el resumen. Mejor con todos delante.</div><button class="go" data-a="gala" data-v="0">Abrir la gala final</button>';
 },
 juez(){
-  const rules='<h2>Reglas</h2><div class="card">Cada uno apunta lo suyo. Lo dudoso se valida con foto en la galería y, si hay discusión, se vota. Pistas y saltos solo dentro de tu nivel, en zonas abiertas y sin mortales. Beber nunca es obligatorio y nada de alcohol con los esquís puestos ni al volante.</div>';
+  const rules=(code?`<h2>Tu código</h2><div class="card"><div class="grow">Si cambias de móvil o pierdes tu nombre, tócalo en la lista y pon este código. Haz una captura.</div><div class="big">${esc(code)}</div></div>`:'')+HOW+'<h2>Emergencias</h2><div class="card"><div class="grow"><b>112</b> funciona en España y en Francia, también en la montaña. Di la pista y el número de la baliza más cercana.</div><a href="tel:112" style="color:inherit;font-weight:700">Llamar</a></div><details class="card" style="display:block"><summary>Francés de bolsillo</summary><ul style="margin:8px 0 0;padding-left:20px"><li>Bonjour, une photo, s’il vous plaît ? (una foto, por favor)</li><li>Où est la piste bleue ? (¿dónde está la azul?)</li><li>C’est fermé ? (¿está cerrado?)</li><li>Un chocolat chaud, s’il vous plaît (un chocolate caliente)</li><li>J’ai besoin d’aide (necesito ayuda)</li><li>Bonne année ! (feliz año)</li></ul></details>'+'<h2>Reglas</h2><div class="card">Cada uno apunta lo suyo. Lo dudoso se valida con foto en la galería y, si hay discusión, se vota. Pistas y saltos solo dentro de tu nivel, en zonas abiertas y sin mortales. Beber nunca es obligatorio y nada de alcohol con los esquís puestos ni al volante.</div>';
   const o=order(scores(day)),low=o[o.length-1][0],last=o.filter(x=>x[0]===low).map(x=>name(x[1]));
   const pun=S.cfg.punish?.[day];
-  let h=`<h2>Castigo de ${DAYS[day]}</h2>`+(o[0][0]===low?'<div class="card">Aún no hay último: todos empatan.</div>':`<div class="card"><div class="grow"><b>Último: ${last.join(" y ")}</b><div>${pun?esc(pun):"Sin castigo sorteado"}</div></div>${owner?'<button class="go" data-a="punish">Sortear</button>':""}</div>`);
+  let h=`<h2>Castigo de ${DAYS[day]}</h2>`+(o[0][0]===low?'<div class="card">Aún no hay último: todos empatan.</div>':`<div class="card"><div class="grow"><b>Último: ${new Intl.ListFormat("es").format(last)}</b><div>${pun?esc(pun):"Sin castigo sorteado"}</div></div>${owner?'<button class="go" data-a="punish">Sortear</button>':""}</div>`);
   if(!owner)return h+rules+'<button data-a="admin">Soy el organizador</button>';
+  h+=`<h2>Aviso para todos</h2><div class="card"><input id="note-t" class="grow" maxlength="120" value="${esc(S.cfg.note||"")}" placeholder="A las 14:00 en el telesilla" aria-label="Aviso"><button class="go" data-a="note">Publicar</button></div><div class="mute">Sale arriba en todos los móviles. Vacío, se quita.</div>`;
   h+='<h2>Reto relámpago</h2><div class="card"><div class="grow">Sale un reto sorpresa para todos. 30 minutos, 25 puntos.</div><button class="go" data-a="launch">Lanzar</button></div>';
   h+=`<h2>Confirmación de retos</h2><div class="card"><div class="grow">Los retos de 20 puntos o más, los secretos y los relámpagos suman cuando otro jugador o el juez los confirma.<div class="mute">Ahora: <b>${S.cfg.confirm===false?"desactivada":"activada"}</b></div></div><button data-a="toggleconf">${S.cfg.confirm===false?"Activar":"Desactivar"}</button></div>`;
   h+='<h2>Jugadores y equipos</h2>'+S.cfg.names.map((n,i)=>`<div class="card"><input class="grow" id="n${i}" maxlength="20" value="${esc(n)}" aria-label="Nombre ${i+1}"><button data-a="team" data-v="${i}">Equipo ${S.cfg.teams[i]?"B":"A"}</button></div>`).join("");
   h+='<button class="go" data-a="names">Guardar nombres</button><button data-a="draw">Sortear equipos</button>';
   if(db){h+='<h2>Nombres elegidos</h2><div class="mute">Libera uno si alguien se ha equivocado. Sus puntos se conservan.</div>';
     h+=Object.keys(P).map(u=>`<div class="card"><div class="grow"><b>${name(P[u].slot)}</b>${u===uid?" (tú)":""}</div><button data-a="free" data-v="${esc(u)}">Liberar</button></div>`).join("")||'<div class="card">Nadie ha elegido todavía.</div>'}
+  h+='<h2>Empezar de cero</h2><div class="card"><div class="grow">Borra puntos, votos, comodines y fotos de todos. Los nombres elegidos y los equipos se quedan.</div><button data-a="reset">Borrar todo</button></div>';
   return h+rules;
 }};
 function who(){
   if(pick!==null&&holder(pick))pick=null;
   if(pick!==null)return `<h2>¿Seguro que eres ${name(pick)}?</h2><div class="card">No podrás cambiarlo después.</div><button class="go" data-a="claim">Sí, soy ${name(pick)}</button><button data-a="back">Volver</button>`;
-  return '<h2>¿Quién eres?</h2><div class="mute">Elige tu nombre. Solo podrás apuntar lo tuyo.</div>'+S.cfg.names.map((n,i)=>`<button data-a="pick" data-v="${i}" ${holder(i)?"disabled":""}>${esc(n)}${holder(i)?" · ya elegido":""}</button>`).join("")+'<button data-a="watch">Solo quiero mirar</button>';
+  return HOW+'<h2>¿Quién eres?</h2><div class="mute">Elige tu nombre. Solo podrás apuntar lo tuyo. Si ya lo elegiste en otro móvil o navegador, tócalo y pon tu código.</div>'+S.cfg.names.map((n,i)=>`<button data-a="${holder(i)?"recover":"pick"}" data-v="${i}">${esc(n)}${holder(i)?" · ya elegido (¿eres tú?)":""}</button>`).join("")+'<button data-a="watch">Solo quiero mirar</button>';
 }
+let code=ls.get("code");
+async function getCode(){if(mine===null||!window.gameApi)return;try{const c=await window.gameApi.code();if(c&&c!==code){code=c;ls.set("code",c);render()}}catch(e){}}
 function flashBar(){
+  $("note").innerHTML=ready&&S.cfg.note?`<div class="card lead"><div class="grow">📣 ${esc(S.cfg.note)}</div></div>`:"";
   const f=S.cfg.flash,left=f?Math.ceil((f.until-Date.now())/60000):0;
   if(!f||left<=0){$("flash").innerHTML="";return}
   const done=S.log[f.day+"-"+me+"-flash"+f.until];
@@ -449,8 +527,8 @@ function flashBar(){
 }
 // aviso del día: reto de Gaspard y cuenta atrás
 const TRIP=[[2026,11,30],[2026,11,31],[2027,0,1],[2027,0,2],[2027,0,3]];
-function tripDay(){
-  const n=new Date(),t=new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime();
+function tripDay(ms=Date.now()){
+  const n=new Date(ms),t=new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime();
   for(let d=0;d<5;d++)if(new Date(...TRIP[d]).getTime()===t)return d;
   return new Date(...TRIP[0])>n?-1:5;
 }
@@ -462,18 +540,44 @@ function dailyBar(){
   const g=GAS[d],[y,m,dd]=TRIP[d],left=new Date(y,m,dd+1)-Date.now(),h=Math.floor(left/36e5),mi=Math.floor(left%36e5/6e4),done=S.log[d+"-"+me+"-"+g[0]];
   el.innerHTML=`<div class="card lead">${img}<div class="grow"><b>Reto de Gaspard de hoy</b><div>${esc(g[2])}</div><div class="mute">+${g[3]} pts · quedan ${h} h ${mi} min</div></div>${owner||mine!==null?`<button class="go" data-a="gdone" data-v="${d}">${done?"✓ Hecho":"Hecho"}</button>`:""}</div>`;
 }
+let lastAuto=null;
+function autoDay(){const d=tripDay(Date.now()-18e6);if(d>=0&&d<5&&d!==lastAuto){lastAuto=d;day=d;ls.set("day",d);return true}return false}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&autoDay())render()});
+// pantalla completa: fotos y campanadas
+let uv=null,ac=null,wake=null;
+async function awake(){try{wake=await navigator.wakeLock?.request("screen")}catch(e){}}
+function closeFull(){clearInterval(uv);uv=null;$("full").hidden=true;$("full").innerHTML=""}
+function bell(){try{const t=ac.currentTime;[[440,.5],[880,.25],[1174,.15]].forEach(([f,g])=>{const o=ac.createOscillator(),v=ac.createGain();o.frequency.value=f;v.gain.setValueAtTime(g,t);v.gain.exponentialRampToValueAtTime(.001,t+2.6);o.connect(v).connect(ac.destination);o.start(t);o.stop(t+2.7)})}catch(e){}}
+function uvas(test){
+  const T=test?Date.now()+5000:new Date(2027,0,1).getTime();let last=-1;
+  try{ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
+  awake();$("full").hidden=false;clearInterval(uv);
+  const step=()=>{
+    const ms=Date.now()-T,x='<button data-a="shut">Cerrar</button>';let k,h;
+    if(ms<0){const l=Math.ceil(-ms/1000);k=-l-1;h=`<div>${test?"Ensayo":"Faltan"}</div><div class="n" style="font-size:${l<60?150:80}px">${l<60?l:[l/3600|0,(l/60|0)%60,l%60].map(v=>String(v).padStart(2,"0")).join(":")}</div><div>Doce uvas en la mano. Una por campanada.</div>${x}`}
+    else{k=Math.floor(ms/3000)+1;
+      if(k<=12)h=`<div>Campanada</div><div class="n">${k}</div><div class="u">${"🍇".repeat(13-k)}</div>${x}`;
+      else{k=13;h=`<img src="gaspard/gaspard-santa.png" alt="Gaspard" style="height:200px"><div class="n" style="font-size:72px">${test?"Ensayo hecho":"¡Feliz 2027!"}</div><div>${test?"Esta noche, a las 12, de verdad.":"Ahora, a apuntar las uvas en Retos."}</div>${x}`}}
+    if(k===last)return;last=k;$("full").innerHTML=h;
+    if(k>=1&&k<=12){bell();navigator.vibrate?.(200)}
+    if(k===13)clearInterval(uv);
+  };
+  uv=setInterval(step,100);step();
+}
 let ip=null;
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();ip=e;instBar()});
 function instBar(){
   const el=$("install"),std=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
   if(std||ls.get("noinst")||!ready){el.innerHTML="";return}
   const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
-  el.innerHTML=`<div class="card"><div class="grow"><b>Instálala como app</b><div class="mute">${ip?"Un toque y queda en tu pantalla de inicio.":ios?"Toca Compartir y «Añadir a pantalla de inicio».":"Menú ⋮ del navegador y «Instalar aplicación» o «Añadir a pantalla de inicio»."}</div></div>${ip?'<button class="go" data-a="inst">Instalar</button>':""}<button data-a="noinst">Ahora no</button></div>`;
+  el.innerHTML=`<div class="card"><div class="grow"><b>Instálala como app</b><div class="mute">${ip?"Un toque y queda en tu pantalla de inicio.":ios?(mine===null?"Hazlo antes de elegir tu nombre. En Safari, toca Compartir y «Añadir a pantalla de inicio». Luego ábrela desde el icono.":"En Safari, toca Compartir y «Añadir a pantalla de inicio». Al abrirla te pedirá el nombre otra vez: toca el tuyo y pon tu código"+(code?" "+code:"")+"."):"Menú ⋮ del navegador y «Instalar aplicación» o «Añadir a pantalla de inicio»."}</div></div>${ip?'<button class="go" data-a="inst">Instalar</button>':""}<button data-a="noinst">Ahora no</button></div>`;
 }
 function render(force){
   flashBar();dailyBar();instBar();
-  $("days").innerHTML=DAYS.map((d,i)=>`<button class="${i===day?"on":""}" data-a="day" data-v="${i}">${d}</button>`).join("");
-  $("nav").innerHTML=[["rank","🏆<br>Ranking"],["retos","🎿<br>Retos"],["cartas","🃏<br>Cartas"],["fotos","📷<br>Fotos"],["noche","🌙<br>Noche"],["juez","⚖️<br>Juez"]].map(([k,l])=>`<button class="${k===tab?"on":""}" data-a="tab" data-v="${k}">${l}</button>`).join("");
+  const big=tab==="rank"||mine===null&&!spectator&&!owner;
+  document.querySelector("header").classList.toggle("mini",!big);$("daily").hidden=$("install").hidden=!big;
+  $("days").innerHTML=DAYS.map((d,i)=>`<button class="${i===day?"on":""}" data-a="day" data-v="${i}">${d}<small>${["30 dic","31 dic","1 ene","2 ene","3 ene"][i]}</small></button>`).join("");
+  $("nav").innerHTML=[["rank","🏆<br>Ranking"],["retos","🎿<br>Retos"],["cartas","🃏<br>Cartas"],["fotos","📷<br>Fotos"],["noche","🌙<br>Noche"],["juez",owner?"⚖️<br>Juez":"📖<br>Reglas"]].map(([k,l])=>`<button class="${k===tab?"on":""}" data-a="tab" data-v="${k}">${l}${k==="retos"&&nPend()?`<i>${nPend()}</i>`:""}</button>`).join("");
   // no repintar mientras alguien escribe o elige
   if(!force&&/INPUT|SELECT/.test(document.activeElement?.tagName))return;
   const choosing=db&&ready&&fresh&&uid&&mine===null&&!spectator;
@@ -485,16 +589,30 @@ const cfg=ch=>save("config","main",{...S.cfg,...ch});
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-a]");if(!b)return;
   const a=b.dataset.a,v=b.dataset.v;
-  if(!owner&&db&&mine===null&&["n","secret","flash","wild","conf","gdone"].includes(a)){spectator=false;pick=null;render(true);toast("Elige tu nombre para apuntar.");return}
-  if(!owner&&["res","unwild","punish","launch","team","draw","names","close","free","me","toggleconf"].includes(a))return;
-  if(a==="tab"){tab=v;window.scrollTo(0,0)}
+  if(!owner&&db&&mine===null&&["n","secret","flash","wild","conf","gdone","like","cap","uncap"].includes(a)){spectator=false;pick=null;render(true);toast("Elige tu nombre para apuntar.");return}
+  if(!owner&&["res","unwild","punish","launch","team","draw","names","close","free","me","toggleconf","note","reset"].includes(a))return;
+  if(a==="shut"){closeFull();return}
+  if(a==="zoom"){const f=$("full");f.innerHTML="";const i=new Image();i.className="f";i.alt="Foto ampliada";i.src=b.src;const r=document.createElement("div");r.innerHTML='<button data-a="shut">Cerrar</button> <a target="_blank" rel="noopener">Abrir para guardar</a>';r.lastChild.href=b.src;f.append(i,r);f.hidden=false;return}
+  if(a==="uvas"){uvas(v==="1");return}
+  if(a==="recover"){const c=prompt("Código de "+S.cfg.names[+v]+" (6 cifras). Sale en Reglas en el móvil donde lo elegiste. Si no lo tienes, pide al juez que libere el nombre.");
+    if(c)window.gameApi.recover(+v,c.trim()).then(r=>{if(r==="ok"){toast("¡Hola otra vez!");window.gameApi.refresh()}else toast(r==="espera"?"Demasiados intentos. Prueba en 15 minutos.":"Ese código no es.")}).catch(()=>toast("Hace falta cobertura para esto."));return}
+  if(a==="wild"&&!confirm(v==="doble"?"¿Gastar tu Doble? Solo hay uno.":v==="robo"?"¿Gastar tu Robo contra "+S.cfg.names[+$("sr").value]+"?":"¿Gastar tu Encargo?"))return;
+  if(a==="delfoto"&&!confirm("¿Borrar esta foto?"))return;
+  if(a==="free"&&!confirm("¿Liberar este nombre? Quien lo tenía tendrá que elegir otra vez."))return;
+  if(a==="open")openP=openP===+v?null:+v;
+  else if(a==="like"){const x=S.fotos[v];if(x){const id=likeId(v,x);save("like",id,S.like[id]?null:{p:me,day:x.day,k:v})}}
+  else if(a==="cap"){const t=$("cap").value.trim();if(!t){toast("Escribe algo primero.");return}b.blur();save("caps","0-"+me+"-cap",{p:me,day:0,text:t});toast("Guardada. Se abre en la gala.")}
+  else if(a==="uncap")save("caps","0-"+me+"-cap",null);
+  else if(a==="note"){b.blur();cfg({note:$("note-t").value.trim()});toast("Aviso actualizado")}
+  else if(a==="reset"){if((prompt("Se borran los puntos y las fotos de todos y no se puede deshacer. Escribe BORRAR para seguir.")||"").trim().toUpperCase()!=="BORRAR")return;reset();return}
+  else if(a==="tab"){tab=v;window.scrollTo(0,0)}
   else if(a==="day"){day=+v;ls.set("day",day)}
   else if(a==="me"){me=+v;ls.set("me",me)}
-  else if(a==="n"){const id=day+"-"+me+"-"+v,n=(S.log[id]?.n||0)+ +b.dataset.d;save("log",id,n>0?{p:me,day,c:v,n}:null)}
-  else if(a==="peek"){const s=$("secret");holding=!holding;s.textContent=holding?SECRET[(me+day*3)%SECRET.length]:"Que nadie mire la pantalla.";return}
-  else if(a==="secret"){const id=day+"-"+me+"-secret";save("log",id,S.log[id]?null:{p:me,day,c:"secret",n:1})}
-  else if(a==="flash"){const f=S.cfg.flash;save("log",f.day+"-"+me+"-flash"+f.until,{p:me,day:f.day,c:"flash",n:1,u:f.until})}
-  else if(a==="wild"){const w={type:v,p:me,day,done:null};
+  else if(a==="n"){const id=day+"-"+me+"-"+v,n=(S.log[id]?.n||0)+ +b.dataset.d;save("log",id,n>0?{p:me,day,c:v,n,at:Date.now()}:null)}
+  else if(a==="peek"){const s=$("secret");holding=!holding;s.textContent=holding?secretOf(me,day):"Que nadie mire la pantalla.";return}
+  else if(a==="secret"){const id=day+"-"+me+"-secret";save("log",id,S.log[id]?null:{p:me,day,c:"secret",n:1,at:Date.now()})}
+  else if(a==="flash"){const f=S.cfg.flash;save("log",f.day+"-"+me+"-flash"+f.until,{p:me,day:f.day,c:"flash",n:1,u:f.until,i:f.i,at:Date.now()})}
+  else if(a==="wild"){const w={type:v,p:me,day,done:null,at:Date.now()};
     if(v==="doble")w.c=$("sd").value;
     if(v==="robo")w.target=+$("sr").value;
     if(v==="encargo"){w.target=+$("se").value;w.text=$("st").value.trim();if(!w.text){toast("Escribe el reto primero.");return}}
@@ -503,7 +621,7 @@ document.addEventListener("click",e=>{
     if(owner)save("conf",`${d}-${t}-J-${k}`,{p:+t,day:+d,target:+t,c:k,n:+n},true);
     else if(mine!==null&&mine!==+t)save("conf",`${d}-${mine}-${t}-${k}`,{p:mine,day:+d,target:+t,c:k,n:+n})}
   else if(a==="toggleconf")cfg({confirm:S.cfg.confirm===false});
-  else if(a==="gdone"){const g=GAS[+v][0],id=v+"-"+me+"-"+g;save("log",id,S.log[id]?null:{p:me,day:+v,c:g,n:1})}
+  else if(a==="gdone"){const g=GAS[+v][0],id=v+"-"+me+"-"+g;save("log",id,S.log[id]?null:{p:me,day:+v,c:g,n:1,at:Date.now()})}
   else if(a==="inst"){ip?.prompt();ip=null;instBar();return}
   else if(a==="noinst"){ls.set("noinst",1);instBar();return}
   else if(a==="copyres"){const t=resumenTxt();(navigator.clipboard?.writeText(t)??Promise.reject()).then(()=>toast("Copiado")).catch(()=>toast("No se pudo copiar en este móvil."));return}
@@ -530,7 +648,7 @@ document.addEventListener("click",e=>{
   else if(a==="delfoto"){const x=S.fotos[v];if(x){save("fotos",v,null);assets?.delete(x.id).catch(()=>{})}}
   else if(a==="level"){level=v;card=null;pena=""}
   else if(a==="out"){out=out.includes(+v)?out.filter(i=>i!==+v):[...out,+v];ls.set("out",out)}
-  else if(a==="gala")gala=+v;
+  else if(a==="gala"){if(v==="0"&&!confirm("La gala enseña el podio. ¿Estáis todos?"))return;gala=+v}
   else if(a==="close")cfg({closed:{...S.cfg.closed,[day]:!S.cfg.closed?.[day]}});
   else if(a==="copy"){const t="🏔️ Copa Tourmalet\n"+order(scores(null)).map(([p,i],k)=>`${k+1}. ${S.cfg.names[i]}: ${p}`).join("\n");
     (navigator.clipboard?.writeText(t)??Promise.reject()).then(()=>toast("Copiada")).catch(()=>toast("No se pudo copiar en este móvil."));return}
@@ -538,7 +656,7 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("change",e=>{
   if(e.target.id==="fc"){proof=e.target.value;return}
-  if(e.target.id==="file"){const file=e.target.files[0];e.target.value="";e.target.blur();if(file)upload(file,proof);return}
+  if(e.target.id==="file"){const fs=[...e.target.files].slice(0,10);e.target.value="";e.target.blur();(async()=>{for(const f of fs)await upload(f,proof)})();return}
   const k=e.target.dataset?.vote;if(!k)return;
   if(!owner&&db&&mine===null){toast("Elige tu nombre para votar.");render(true);return}
   const id=day+"-"+me,v={...S.vote[id],p:me,day};
@@ -547,9 +665,9 @@ document.addEventListener("change",e=>{
 });
 document.addEventListener("focusout",()=>setTimeout(()=>{if(!/INPUT|SELECT|BUTTON/.test(document.activeElement?.tagName))render()},200));
 const fotoUrl=id=>SB_URL+"/storage/v1/object/public/fotos/"+id;
-const valid=e=>e&&e.p>=0&&e.p<8&&e.day>=0&&e.day<5&&["target","m","f","first","last"].every(k=>e[k]===undefined||(Number.isInteger(e[k])&&e[k]>=0&&e[k]<8));
+const valid=e=>e&&Number.isInteger(e.p)&&Number.isInteger(e.day)&&["n","u","i","at"].every(k=>e[k]===undefined||Number.isInteger(e[k]))&&(e.c===undefined||/^\w*$/.test(e.c))&&e.p>=0&&e.p<8&&e.day>=0&&e.day<5&&["target","m","f","first","last"].every(k=>e[k]===undefined||(Number.isInteger(e[k])&&e[k]>=0&&e[k]<8));
 function local(msg){const c=ls.get("copa");if(c)Object.assign(S,c);$("status").textContent=msg;render(true)}
-render(true);setInterval(flashBar,20000);setInterval(dailyBar,60000);
+autoDay();render(true);setInterval(flashBar,20000);setInterval(dailyBar,60000);
 (async()=>{
   db=window.claude?.use?await window.claude.use("db"):null;
   if(!db){$("status").textContent="No se puede conectar. Revisa la cobertura y recarga la página.";$("view").innerHTML="";$("nav").hidden=true;return}
@@ -561,7 +679,7 @@ render(true);setInterval(flashBar,20000);setInterval(dailyBar,60000);
   if(sn&&sn.uid===uid&&sn.P){P=sn.P;J=sn.J||{};S.cfg={...BASE,...sn.cfg};overlay();ready=true;rebuild();stat();render(true)}
   const slow=setTimeout(stat,10000);
   const got={};
-  const done=(k,fromCache)=>{if(!fromCache)got[k]=true;if(got.players&&got.config){ready=fresh=true;clearTimeout(slow);ls.set("snap",{uid,P,J,cfg:S.cfg,at:Date.now()});stat()}rebuild();render()};
+  const done=(k,fromCache)=>{if(!fromCache)got[k]=true;if(got.players&&got.config){ready=fresh=true;clearTimeout(slow);ls.set("snap",{uid,P,J,cfg:S.cfg,at:Date.now()});stat()}rebuild();if(fresh){news();if(mine!==null&&!getCode.f){getCode.f=1;getCode()}}render()};
   const fail=()=>{clearTimeout(slow);fresh=false;stat()};
   db.collection("players").onSnapshot(q=>{P={};q.docs.forEach(d=>{const x=d.data();if(Number.isInteger(x.slot)&&x.slot>=0&&x.slot<8)P[d.id]=x});overlay();done("players",q.metadata.fromCache)},fail);
   db.collection("config").onSnapshot(q=>{S.cfg={...BASE};J={};q.docs.forEach(d=>{if(d.id==="main")S.cfg={...BASE,...d.data()};if(d.id==="judge")J=d.data()});overlay();done("config",q.metadata.fromCache)},fail);

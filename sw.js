@@ -1,4 +1,4 @@
-const V="copa-1797579696",SHELL=["./", "index.html", "supabase.js", "manifest.webmanifest", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-512-maskable.png", "gaspard/foto1.jpg", "gaspard/foto2.jpg", "gaspard/foto3.jpg", "gaspard/foto4.jpg", "gaspard/foto5.jpg", "gaspard/foto6.jpg", "gaspard/gaspard-santa.png", "gaspard/gaspard.png", "gaspard/peek.png"];
+const V="copa-1798312041",SHELL=["./", "index.html", "supabase.js", "manifest.webmanifest", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-512-maskable.png", "gaspard/foto1.jpg", "gaspard/foto2.jpg", "gaspard/foto3.jpg", "gaspard/foto4.jpg", "gaspard/foto5.jpg", "gaspard/foto6.jpg", "gaspard/gaspard-santa.png", "gaspard/gaspard.png", "gaspard/peek.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(c=>Promise.all(SHELL.map(u=>c.add(u).catch(()=>{})))).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener("fetch",e=>{
