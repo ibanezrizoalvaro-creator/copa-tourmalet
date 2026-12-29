@@ -74,6 +74,7 @@ nav i{position:absolute;top:3px;right:12%;min-width:18px;height:18px;border-radi
 .det{flex-basis:100%;border-top:1px solid var(--line);padding-top:8px;font-size:14px}
 .det div{display:flex;gap:10px;justify-content:space-between}
 details summary{cursor:pointer;font-weight:700}
+.fr{padding:7px 0;border-top:1px solid var(--line)}.fr b,.fr span,.fr i{display:block}.fr i{color:var(--mute);font-size:14px}details h3{margin:16px 0 6px;font-size:16px}
 .names{display:grid;grid-template-columns:1fr 1fr;gap:8px}.names button{min-height:56px;font-size:17px;font-weight:700}.names small{display:block;font-size:12px;font-weight:500;color:var(--mute)}
 .steps{margin:6px 0 0;padding-left:20px}.steps li{padding:3px 0}
 details ol{margin:8px 0 0;padding-left:20px}
@@ -310,8 +311,8 @@ const items=d=>[...(road(d)?ROAD:SKI),...(d===1?NYE:[]),GAS[d]];
 const secretOf=(p,d)=>SECRET[(p+d*3)%SECRET.length];
 const title=e=>e.c==="secret"?"Reto secreto: "+secretOf(e.p,e.day):e.c==="flash"?"Reto relámpago"+(FLASH[e.i]?": "+FLASH[e.i]:""):ALL.find(c=>c[0]===e.c)?.[2]||"Reto";
 const nPend=()=>pending().filter(e=>owner||(mine!==null&&e.p!==mine)).length;
-// retos de 20 puntos o más, secretos y relámpagos: suman cuando otro jugador o el juez los confirma
-const needC=e=>S.cfg.confirm!==false&&(e.c==="secret"||e.c==="flash"||(ALL.find(x=>x[0]===e.c)?.[3]??0)>=20);
+// todos los retos suman cuando otro jugador o el juez los confirma
+const needC=()=>S.cfg.confirm!==false;
 function conf(e){
   if(!needC(e))return e.n;
   const k=e.c+(e.u||"");let m=0;
@@ -454,10 +455,13 @@ function detail(i){
   }
   return `<div class="det" style="display:block">${h||"Aún no ha apuntado nada."}</div>`;
 }
-const HOW=`<details class="card" style="display:block"><summary>Cómo se juega</summary><ol><li>En <b>Retos</b> apuntas lo que haces cada día.</li><li>Lo que vale 20 puntos o más, los secretos y los relámpagos solo suman cuando otro pulsa «Lo vi ✓».</li><li>En <b>Cartas</b> tienes un reto secreto cada día de esquí y tres comodines para todo el viaje.</li><li>En <b>Fotos</b> subes las pruebas y das corazones a las de los demás.</li><li>Cada noche, en <b>Noche</b>: votáis el momentazo y la peor caída, y jugáis a las cartas.</li><li>La última noche se abre la gala y sale el campeón.</li></ol></details>`;
+// francés de bolsillo: frase, qué significa y cómo suena más o menos
+const FR=[["Lo básico",[["Bonjour / Bonsoir","Hola (de día / de noche)","bonyúr / bonsuár"],["Merci beaucoup","Muchas gracias","mersí bocú"],["S’il vous plaît","Por favor","sil vu plé"],["Excusez-moi","Perdone","exkiusé muá"],["Je ne parle pas français","No hablo francés","ye ne parl pa fransé"],["Vous parlez espagnol ?","¿Habla español?","vu parlé españól"],["C’est combien ?","¿Cuánto es?","se combián"],["Où sont les toilettes ?","¿Dónde está el baño?","u son le tualét"],["Vous pouvez nous prendre en photo ?","¿Nos hace una foto?","vu puvé nu prandr an fotó"]]],["En apuros",[["J’ai besoin d’aide","Necesito ayuda","ye besuán ded"],["Au secours !","¡Socorro!","o secúr"],["Appelez les secours","Llame a emergencias","aplé le secúr"],["Mon ami est blessé","Mi amigo está herido","mon amí e blesé"],["J’ai mal ici","Me duele aquí","ye mal isí"],["Je suis allergique à…","Soy alérgico a…","ye suí aleryík a"],["Où est la pharmacie ?","¿Dónde está la farmacia?","u e la farmasí"],["J’ai perdu mon téléphone","He perdido el móvil","ye perdí mon telefón"]]],["En la pista",[["Où est la piste bleue ?","¿Dónde está la pista azul?","u e la pist blé"],["Où est le télésiège ?","¿Dónde está el telesilla?","u e le telesiésh"],["C’est ouvert ? / C’est fermé ?","¿Está abierto? / ¿Está cerrado?","set uvér / se fermé"],["À quelle heure ça ferme ?","¿A qué hora cierra?","a kel er sa ferm"],["Un forfait pour la journée","Un forfait de día","an forfé pur la yurné"],["Mes chaussures me font mal","Me hacen daño las botas","me shosíur me fon mal"],["Je débute","Estoy empezando","ye debít"],["Attention, j’arrive !","¡Cuidado, que voy!","atansión, yarív"],["On se retrouve en bas","Nos vemos abajo","on se retrúv an ba"]]],["Comer y beber",[["Une table pour huit","Una mesa para ocho","iun tabl pur uít"],["La carte, s’il vous plaît","La carta, por favor","la cart, sil vu plé"],["Un chocolat chaud","Un chocolate caliente","an shocolá sho"],["Huit bières, s’il vous plaît","Ocho cervezas, por favor","ui biér, sil vu plé"],["Un vin chaud","Un vino caliente","an van sho"],["Sans alcool","Sin alcohol","sans alcól"],["Une carafe d’eau","Una jarra de agua del grifo (gratis)","iun caráf do"],["C’était délicieux","Estaba buenísimo","seté delisié"],["L’addition, s’il vous plaît","La cuenta, por favor","ladisión, sil vu plé"]]],["Carretera",[["Le plein, s’il vous plaît","Lleno, por favor","le plan, sil vu plé"],["Où est la station-service ?","¿Dónde está la gasolinera?","u e la stasión servís"],["La route est ouverte ?","¿Está abierta la carretera?","la rut et uvért"],["Il faut des chaînes ?","¿Hacen falta cadenas?","il fo de shen"],["On est perdus","Estamos perdidos","on e perdí"]]],["De noche",[["Santé !","¡Salud!","santé"],["Bonne année !","¡Feliz año!","bon ané"],["Encore une !","¡Otra!","ancór iún"],["La prochaine est pour moi","A la siguiente invito yo","la proshén e pur muá"],["Quelle ambiance !","¡Qué ambientazo!","kel ambiáns"],["On danse ?","¿Bailamos?","on dans"],["J’ai la gueule de bois","Tengo resaca","ye la guel de buá"]]],["Para hacer el payaso",[["Je suis une marmotte","Soy una marmota","ye suí iun marmót"],["Ce n’est pas moi, c’est David","No he sido yo, ha sido David","se ne pa muá, se David"],["Mon ami est encore en retard","Mi amigo llega tarde otra vez","mon amí et ancór an retár"],["Il est tombé tout seul","Se ha caído él solo","il e tombé tu sel"],["Je suis le champion du Tourmalet","Soy el campeón del Tourmalet","ye suí le shampión diu turmalé"]]]];
+const FRENCH='<details class="card" style="display:block"><summary>Francés de bolsillo</summary><div class="mute" style="margin-top:6px">Debajo de cada frase, cómo suena más o menos.</div>'+FR.map(([g,l])=>`<h3>${g}</h3>`+l.map(([f,e,p])=>`<div class="fr"><b lang="fr">${f}</b><span>${e}</span><i>${p}</i></div>`).join('')).join('')+'</details>';
+const HOW=`<details class="card" style="display:block"><summary>Cómo se juega</summary><ol><li>En <b>Retos</b> apuntas lo que haces hoy. Solo están abiertos los del día, y el día cambia a las 5 de la mañana.</li><li>Ningún reto suma hasta que otro pulsa «Lo vi ✓».</li><li>En <b>Cartas</b> tienes un reto secreto cada día de esquí y tres comodines para todo el viaje.</li><li>En <b>Fotos</b> subes las pruebas y das corazones a las de los demás.</li><li>Cada noche, en <b>Noche</b>: votáis el momentazo y la peor caída, y jugáis a las cartas.</li><li>La última noche se abre la gala y sale el campeón.</li></ol></details>`;
 const VIEWS={
 rank(){
-  const t=scores(null),td=scores(day),o=order(t),np=pending().length,now=tripDay(Date.now()-18e6);
+  const t=scores(null),td=scores(day),o=order(t),np=pending().length,now=hoy();
   const open=owner?[0,1,2,3,4].filter(d=>d<now&&!S.cfg.closed?.[d]&&Object.values(S.vote).some(v=>v.day===d)):[];
   let h=open.map(d=>`<div class="card lead"><div class="grow"><b>Falta cerrar ${DAYS[d]}</b><div class="mute">Los votos de esa noche no suman hasta que lo cierres.</div></div><button class="go" data-a="closeday" data-v="${d}">Cerrar</button></div>`).join("")+HOW+"<h2>Clasificación general</h2>"+(np?`<div class="mute">⏳ ${np} reto${np>1?"s":""} esperan confirmación y aún no suman.</div>`:"")+o.map(([v,i],k)=>`<button class="card pl ${k===0&&v>0?"lead":""}" data-a="open" data-v="${i}" aria-expanded="${openP===i}"><div class="big pos">${1+t.filter(x=>x>v).length}</div><div class="grow"><b>${name(i)}</b><div class="mute">Equipo ${S.cfg.teams[i]?"B":"A"} · ${DAYS[day]}: ${td[i]}</div></div><div class="big">${v}</div>${openP===i?detail(i):""}</button>`).join("")+'<div class="mute">Toca a alguien para ver de dónde salen sus puntos.</div>';
   const ev=events().slice(0,6);
@@ -468,25 +472,27 @@ rank(){
   return h+'<button data-a="copy">Enviar clasificación al grupo</button>';
 },
 retos(){
-  let h=Object.values(S.wild).filter(w=>w.type==="encargo"&&w.done===null&&w.target===me).map(w=>`<div class="card lead"><div class="grow"><b>📜 Encargo de ${name(w.p)}</b><div>${esc(w.text)}</div><div class="mute">Si lo cumples, +15. Si no, −15. Lo decide el juez.</div></div></div>`).join("")+pendingHtml()+'<div class="mute">Apuntando puntos a:</div>'+chips(me,"me"),g="";
+  const ok=can(day);
+  let h=dayHead()+Object.values(S.wild).filter(w=>w.type==="encargo"&&w.done===null&&w.target===me).map(w=>`<div class="card lead"><div class="grow"><b>📜 Encargo de ${name(w.p)}</b><div>${esc(w.text)}</div><div class="mute">Si lo cumples, +15. Si no, −15. Lo decide el juez.</div></div></div>`).join("")+pendingHtml()+'<div class="mute">Apuntando puntos a:</div>'+chips(me,"me"),g="";
   items(day).forEach(([id,grp,txt,p,mx,col])=>{
     if(grp!==g){g=grp;h+=grp==='Reto de Gaspard'?`<h2><img src="gaspard/gaspard.png" alt="" style="height:34px;vertical-align:middle;margin-right:8px">${grp}</h2>`:`<h2>${grp}</h2>`}
     const n=S.log[day+"-"+me+"-"+id]?.n||0;
-    h+=`<div class="card">${col?`<span class="sign" style="background:var(--${col})"></span>`:""}<div class="grow">${txt}<div class="mute">${p} pts${mx>1?" · máx. "+mx+" al día":""}${n&&needC({c:id,p:me})?(conf({c:id,p:me,day,n})>=n?" · ✓ confirmado":" · ⏳ falta confirmar"):""}</div>${assets&&n?`<button data-a="proof" data-v="${id}">📷 Añadir foto</button>`:""}</div>`+(mx>1?`<div class="step"><button aria-label="Quitar" data-a="n" data-v="${id}" data-d="-1" ${n?"":"disabled"}>−</button><b>${n}</b><button aria-label="Sumar" data-a="n" data-v="${id}" data-d="1" ${n>=mx?"disabled":""}>+</button></div>`:`<button class="${n?"on":""}" data-a="n" data-v="${id}" data-d="${n?-1:1}">${n?"✓ Hecho":"Hecho"}</button>`)+"</div>";
+    h+=`<div class="card">${col?`<span class="sign" style="background:var(--${col})"></span>`:""}<div class="grow">${txt}<div class="mute">${p} pts${mx>1?" · máx. "+mx+" al día":""}${n&&needC({c:id,p:me})?(conf({c:id,p:me,day,n})>=n?" · ✓ confirmado":" · ⏳ falta confirmar"):""}</div>${assets&&n?`<button data-a="proof" data-v="${id}">📷 Añadir foto</button>`:""}</div>`+(mx>1?`<div class="step"><button aria-label="Quitar" data-a="n" data-v="${id}" data-d="-1" ${n&&ok?"":"disabled"}>−</button><b>${n}</b><button aria-label="Sumar" data-a="n" data-v="${id}" data-d="1" ${n>=mx||!ok?"disabled":""}>+</button></div>`:`<button class="${n?"on":""}" data-a="n" data-v="${id}" data-d="${n?-1:1}" ${ok?"":"disabled"}>${n?"✓ Hecho":"Hecho"}</button>`)+"</div>";
   });
   return h;
 },
 cartas(){
-  let h='<div class="mute">Soy / juego la carta de:</div>'+chips(me,"me");
+  const no=can(day)?"":" disabled";
+  let h=dayHead()+'<div class="mute">Soy / juego la carta de:</div>'+chips(me,"me");
   if(!road(day)){const done=S.log[day+"-"+me+"-secret"];
-    h+=`<h2>Reto secreto · 30 pts</h2><div class="card"><div class="grow" style="flex-basis:100%" id="secret">Que nadie mire la pantalla.</div><button class="grow" data-a="peek">Ver / ocultar</button><button class="grow ${done?"on":""}" data-a="secret">${done?"✓ Cumplido":"Cumplido"}</button></div>`}
+    h+=`<h2>Reto secreto · 30 pts</h2><div class="card"><div class="grow" style="flex-basis:100%" id="secret">Que nadie mire la pantalla.</div><button class="grow" data-a="peek">Ver / ocultar</button><button class="grow ${done?"on":""}" data-a="secret"${no}>${done?"✓ Cumplido":"Cumplido"}</button></div>`}
   h+='<h2>Comodines</h2><div class="mute">Cada carta se usa una sola vez en todo el viaje.</div>';
   const used=t=>S.wild[t+"-"+me];
   const others=S.cfg.names.map((n,i)=>i===me?"":`<option value="${i}">${esc(n)}</option>`).join("");
   const mine=items(day).filter(c=>S.log[day+"-"+me+"-"+c[0]]);
-  h+=`<div class="card"><div class="grow"><b>✖️2 Doble</b><div class="mute">Duplica un reto que hayas hecho hoy.</div></div>${used("doble")?'<b>Gastada</b>':mine.length?`<select id="sd">${mine.map(c=>`<option value="${c[0]}">${c[2]}</option>`).join("")}</select><button class="go" data-a="wild" data-v="doble">Usar</button>`:'<span class="mute">Primero haz un reto</span>'}</div>`;
-  h+=`<div class="card"><div class="grow"><b>🥷 Robo</b><div class="mute">Quita 15 puntos a alguien y quédatelos.</div></div>${used("robo")?'<b>Gastada</b>':`<select id="sr">${others}</select><button class="go" data-a="wild" data-v="robo">Usar</button>`}</div>`;
-  h+=`<div class="card"><div class="grow" style="flex-basis:100%"><b>📜 Encargo</b><div class="mute">Impón un reto. Si lo cumple suma 15, si no resta 15.</div></div>${used("encargo")?'<b>Gastada</b>':`<select id="se">${others}</select><input id="st" class="grow" maxlength="80" placeholder="Escribe el reto" aria-label="Reto"><button class="go" data-a="wild" data-v="encargo">Usar</button>`}</div>`;
+  h+=`<div class="card"><div class="grow"><b>✖️2 Doble</b><div class="mute">Duplica un reto que hayas hecho hoy.</div></div>${used("doble")?'<b>Gastada</b>':mine.length?`<select id="sd">${mine.map(c=>`<option value="${c[0]}">${c[2]}</option>`).join("")}</select><button class="go" data-a="wild" data-v="doble"${no}>Usar</button>`:'<span class="mute">Primero haz un reto</span>'}</div>`;
+  h+=`<div class="card"><div class="grow"><b>🥷 Robo</b><div class="mute">Quita 15 puntos a alguien y quédatelos.</div></div>${used("robo")?'<b>Gastada</b>':`<select id="sr">${others}</select><button class="go" data-a="wild" data-v="robo"${no}>Usar</button>`}</div>`;
+  h+=`<div class="card"><div class="grow" style="flex-basis:100%"><b>📜 Encargo</b><div class="mute">Impón un reto. Si lo cumple suma 15, si no resta 15.</div></div>${used("encargo")?'<b>Gastada</b>':`<select id="se">${others}</select><input id="st" class="grow" maxlength="80" placeholder="Escribe el reto" aria-label="Reto"><button class="go" data-a="wild" data-v="encargo"${no}>Usar</button>`}</div>`;
   const log=Object.entries(S.wild);
   if(log.length)h+="<h2>Jugadas</h2>"+log.map(([id,w])=>`<div class="card"><div class="grow">${DAYS[w.day]}: <b>${name(w.p)}</b> · ${w.type==="doble"?"doble":w.type==="robo"?"robo a "+name(w.target):"encargo a "+name(w.target)+": "+esc(w.text)+(w.done===null?"":w.done?" (cumplido)":" (fallado)")}</div>${owner&&w.type==="encargo"&&w.done===null?`<button data-a="res" data-v="${esc(id)}" data-d="1">Cumplido</button><button data-a="res" data-v="${esc(id)}" data-d="0">Fallado</button>`:""}${owner?`<button data-a="unwild" data-v="${esc(id)}">Deshacer</button>`:""}</div>`).join("");
   return h;
@@ -525,14 +531,14 @@ noche(){
   return h+'<h2>Última noche</h2><div class="mute">La gala enseña el podio, los premios y el resumen. Mejor con todos delante.</div><button class="go" data-a="gala" data-v="0">Abrir la gala final</button>';
 },
 juez(){
-  const rules=(code?`<h2>Tu código</h2><div class="card"><div class="grow">Si cambias de móvil o pierdes tu nombre, tócalo en la lista y pon este código. Haz una captura.</div><div class="big">${esc(code)}</div></div>`:'')+HOW+'<h2>Emergencias</h2><div class="card"><div class="grow"><b>112</b> funciona en España y en Francia, también en la montaña. Di la pista y el número de la baliza más cercana.</div><a href="tel:112" style="color:inherit;font-weight:700">Llamar</a></div><details class="card" style="display:block"><summary>Francés de bolsillo</summary><ul style="margin:8px 0 0;padding-left:20px"><li>Bonjour, une photo, s’il vous plaît ? (una foto, por favor)</li><li>Où est la piste bleue ? (¿dónde está la azul?)</li><li>C’est fermé ? (¿está cerrado?)</li><li>Un chocolat chaud, s’il vous plaît (un chocolate caliente)</li><li>J’ai besoin d’aide (necesito ayuda)</li><li>Bonne année ! (feliz año)</li></ul></details>'+'<h2>Reglas</h2><div class="card">Cada uno apunta lo suyo. Lo dudoso se valida con foto en la galería y, si hay discusión, se vota. Pistas y saltos solo dentro de tu nivel, en zonas abiertas y sin mortales. Beber nunca es obligatorio y nada de alcohol con los esquís puestos ni al volante.</div>';
+  const rules=(code?`<h2>Tu código</h2><div class="card"><div class="grow">Si cambias de móvil o pierdes tu nombre, tócalo en la lista y pon este código. Haz una captura.</div><div class="big">${esc(code)}</div></div>`:'')+HOW+'<h2>Emergencias</h2><div class="card"><div class="grow"><b>112</b> funciona en España y en Francia, también en la montaña. Di la pista y el número de la baliza más cercana.</div><a href="tel:112" style="color:inherit;font-weight:700">Llamar</a></div>'+FRENCH+''+'<h2>Reglas</h2><div class="card">Cada uno apunta lo suyo. Lo dudoso se valida con foto en la galería y, si hay discusión, se vota. Pistas y saltos solo dentro de tu nivel, en zonas abiertas y sin mortales. Beber nunca es obligatorio y nada de alcohol con los esquís puestos ni al volante.</div>';
   const o=order(scores(day)),low=o[o.length-1][0],last=o.filter(x=>x[0]===low).map(x=>name(x[1]));
   const pun=S.cfg.punish?.[day];
   let h=`<h2>Castigo de ${DAYS[day]}</h2>`+(o[0][0]===low?'<div class="card">Aún no hay último: todos empatan.</div>':`<div class="card"><div class="grow"><b>Último: ${new Intl.ListFormat("es").format(last)}</b><div>${pun?esc(pun):"Sin castigo sorteado"}</div></div>${owner?'<button class="go" data-a="punish">Sortear</button>':""}</div>`);
   if(!owner)return h+rules+'<button data-a="admin">Soy el organizador</button>';
   h+=`<h2>Aviso para todos</h2><div class="card"><input id="note-t" class="grow" maxlength="120" value="${esc(S.cfg.note||"")}" placeholder="A las 14:00 en el telesilla" aria-label="Aviso"><button class="go" data-a="note">Publicar</button></div><div class="mute">Sale arriba en todos los móviles. Vacío, se quita.</div>`;
   h+='<h2>Reto relámpago</h2><div class="card"><div class="grow">Sale un reto sorpresa para todos. 30 minutos, 25 puntos.</div><button class="go" data-a="launch">Lanzar</button></div>';
-  h+=`<h2>Confirmación de retos</h2><div class="card"><div class="grow">Los retos de 20 puntos o más, los secretos y los relámpagos suman cuando otro jugador o el juez los confirma.<div class="mute">Ahora: <b>${S.cfg.confirm===false?"desactivada":"activada"}</b></div></div><button data-a="toggleconf">${S.cfg.confirm===false?"Activar":"Desactivar"}</button></div>`;
+  h+=`<h2>Confirmación de retos</h2><div class="card"><div class="grow">Ningún reto suma hasta que otro jugador o el juez lo confirma.<div class="mute">Ahora: <b>${S.cfg.confirm===false?"desactivada":"activada"}</b></div></div><button data-a="toggleconf">${S.cfg.confirm===false?"Activar":"Desactivar"}</button></div>`;
   h+='<h2>Jugadores y equipos</h2>'+S.cfg.names.map((n,i)=>`<div class="card"><input class="grow" id="n${i}" maxlength="20" value="${esc(n)}" aria-label="Nombre ${i+1}"><button data-a="team" data-v="${i}">Equipo ${S.cfg.teams[i]?"B":"A"}</button></div>`).join("");
   h+='<button class="go" data-a="names">Guardar nombres</button><button data-a="draw">Sortear equipos</button>';
   if(db){h+='<h2>Nombres elegidos</h2><div class="mute">Libera uno si alguien se ha equivocado. Sus puntos se conservan.</div>';
@@ -566,15 +572,27 @@ function tripDay(ms=Date.now()){
   return new Date(...TRIP[0])>n?-1:5;
 }
 function dailyBar(){
-  const el=$("daily"),d=tripDay(),img='<img src="gaspard/gaspard.png" alt="" style="height:52px;margin-right:8px">';
+  const el=$("daily"),d=hoy(),img='<img src="gaspard/gaspard.png" alt="" style="height:52px;margin-right:8px">';
   if(!ready||d===5){el.innerHTML="";return}
   if(d<0){const n=Math.ceil((new Date(...TRIP[0])-Date.now())/864e5);
     el.innerHTML=`<div class="card">${img}<div class="grow"><b>${n>1?`Faltan ${n} días`:"Falta 1 día"} para Tourmalet</b><div class="mute">${n>1?"Gaspard ya tiene la maleta hecha.":"¡Mañana salimos! Gaspard ya tiene la maleta hecha."}</div></div></div>`;return}
-  const g=GAS[d],[y,m,dd]=TRIP[d],left=new Date(y,m,dd+1)-Date.now(),h=Math.floor(left/36e5),mi=Math.floor(left%36e5/6e4),done=S.log[d+"-"+me+"-"+g[0]];
+  const g=GAS[d],[y,m,dd]=TRIP[d],left=new Date(y,m,dd+1,5)-Date.now(),h=Math.floor(left/36e5),mi=Math.floor(left%36e5/6e4),done=S.log[d+"-"+me+"-"+g[0]];
   el.innerHTML=`<div class="card lead">${img}<div class="grow"><b>Reto de Gaspard de hoy</b><div>${esc(g[2])}</div><div class="mute">+${g[3]} pts · quedan ${h} h ${mi} min</div></div>${owner||mine!==null?`<button class="go" data-a="gdone" data-v="${d}">${done?"✓ Hecho":"Hecho"}</button>`:""}</div>`;
 }
+// día de la Copa: la noche cuenta hasta las 5; la ida se abre a las 00:00. -1 antes del viaje, 5 después
+function hoy(){const c=tripDay();return c<=0?c:tripDay(Date.now()-18e6)}
+const DATES=["30 dic","31 dic","1 ene","2 ene","3 ene"];
+// los jugadores solo apuntan hoy; el juez puede corregir días pasados, nunca adelantar
+const can=d=>{const t=hoy();return t>=0&&(d===t&&d<5||owner&&d<t)};
+const shut=()=>{const t=hoy();return t<0?"Los retos se abren el 30 de diciembre a las 00:00.":t>4?"La Copa ha terminado: ya no se apuntan retos.":`Solo se puede apuntar lo de hoy: ${DAYS[t]}.`};
+function dayHead(){
+  const t=hoy();
+  if(t<0)return `<div class="card lead"><div class="grow"><b>🔒 Aún no se puede apuntar</b><div class="mute">Los retos se abren el 30 de diciembre a las 00:00. Estos son los de la ida.</div></div></div>`;
+  if(day!==t)return `<div class="card lead"><div class="grow"><b>${owner?`Estás corrigiendo ${DAYS[day]}`:"🔒 La Copa ha terminado"}</b><div class="mute">${owner?(t<5?`Hoy es ${DAYS[t]}. `:"")+"Solo el juez puede tocar días pasados.":"Ya no se apuntan retos."}</div></div></div>`;
+  return `<div class="card"><div class="grow"><b>Hoy: ${DAYS[t]} · ${DATES[t]}</b><div class="mute">Solo se apunta lo de hoy. Cambia solo a las 5 de la mañana.</div></div></div>`;
+}
 let lastAuto=null;
-function autoDay(){const d=tripDay(Date.now()-18e6);if(d>=0&&d<5&&d!==lastAuto){lastAuto=d;day=d;ls.set("day",d);return true}return false}
+function autoDay(){const d=hoy();if(d>=0&&d<5&&d!==lastAuto){lastAuto=d;day=d;ls.set("day",d);return true}return false}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&autoDay())render()});
 // pantalla completa: fotos y campanadas
 let uv=null,ac=null,wake=null;
@@ -608,16 +626,18 @@ function instBar(){
   el.innerHTML=`<div class="card"><div class="grow"><b>Instálala como app</b><div class="mute">${ip?"Un toque y queda en tu pantalla de inicio.":ios?share+" Después, «Añadir a pantalla de inicio». Al abrirla te pedirá el nombre otra vez: toca el tuyo y pon tu código"+(code?" "+code:"")+".":"Menú ⋮ del navegador y «Instalar aplicación» o «Añadir a pantalla de inicio»."}</div></div>${ip?'<button class="go" data-a="inst">Instalar</button>':""}<button data-a="noinst">Ahora no</button></div>`;
 }
 function render(force){
+  const last=Math.max(0,Math.min(4,hoy())),fixed=["retos","cartas"].includes(tab)&&!owner;
+  day=fixed?last:Math.min(day,last);
   flashBar();dailyBar();instBar();
   const big=tab==="rank"||mine===null&&!spectator&&!owner;
   document.querySelector("header").classList.toggle("mini",!big);$("daily").hidden=!big||mine===null&&!spectator;$("install").hidden=!big;
-  $("days").innerHTML=DAYS.map((d,i)=>`<button class="${i===day?"on":""}" data-a="day" data-v="${i}">${d}<small>${["30 dic","31 dic","1 ene","2 ene","3 ene"][i]}</small></button>`).join("");
+  $("days").innerHTML=DAYS.map((d,i)=>`<button class="${i===day?"on":""}" data-a="day" data-v="${i}" ${i>last?"disabled":""}>${d}<small>${i>last?"🔒 ":""}${DATES[i]}</small></button>`).join("");
   $("nav").innerHTML=[["rank","🏆<br>Ranking"],["retos","🎿<br>Retos"],["cartas","🃏<br>Cartas"],["fotos","📷<br>Fotos"],["noche","🌙<br>Noche"],["juez",owner?"⚖️<br>Juez":"📖<br>Reglas"]].map(([k,l])=>`<button class="${k===tab?"on":""}" data-a="tab" data-v="${k}">${l}${k==="retos"&&nPend()?`<i>${nPend()}</i>`:""}</button>`).join("");
   // no repintar mientras alguien escribe o elige
   if(!force&&/INPUT|SELECT/.test(document.activeElement?.tagName))return;
   const choosing=!!(db&&ready&&fresh&&uid&&mine===null&&!spectator);
   $("nav").hidden=choosing;
-  $("days").hidden=choosing;
+  $("days").hidden=choosing||fixed;
   if(!ready){$("nav").hidden=$("days").hidden=true;$("view").innerHTML='<div class="card">Cargando el marcador… Si no aparece, revisa la cobertura y recarga.</div>';return}
   paint(choosing?who():VIEWS[tab](),force);
 }
@@ -642,6 +662,8 @@ document.addEventListener("click",e=>{
   const a=b.dataset.a,v=b.dataset.v;
   if(!owner&&db&&mine===null&&["n","secret","flash","wild","conf","gdone","like","cap","uncap"].includes(a)){spectator=false;pick=null;render(true);toast("Elige tu nombre para apuntar.");return}
   if(!owner&&["res","unwild","punish","launch","team","draw","names","close","closeday","sendflash","free","me","toggleconf","note","reset"].includes(a))return;
+  if((["n","secret","wild"].includes(a)&&!can(day))||(a==="gdone"&&!can(+v))){toast(shut());render();return}
+  if(a==="launch"&&(hoy()<0||hoy()>4)){toast(shut());return}
   if(a==="shut"){closeFull();return}
   if(a==="zoom"){const f=$("full");f.innerHTML="";const i=new Image();i.className="f";i.alt="Foto ampliada";i.src=b.src;const r=document.createElement("div");r.innerHTML='<button data-a="shut">Cerrar</button> <a target="_blank" rel="noopener">Abrir para guardar</a>';r.lastChild.href=b.src;f.append(i,r);f.hidden=false;return}
   if(a==="uvas"){uvas(v==="1");return}
@@ -656,7 +678,7 @@ document.addEventListener("click",e=>{
   else if(a==="uncap")save("caps","0-"+me+"-cap",null);
   else if(a==="note"){b.blur();cfg({note:$("note-t").value.trim()});toast("Aviso actualizado")}
   else if(a==="reset"){if((prompt("Se borran los puntos y las fotos de todos y no se puede deshacer. Escribe BORRAR para seguir.")||"").trim().toUpperCase()!=="BORRAR")return;reset();return}
-  else if(a==="tab"){tab=v;window.scrollTo(0,0)}
+  else if(a==="tab"){tab=v;if(v==="retos"||v==="cartas")day=Math.max(0,Math.min(4,hoy()));window.scrollTo(0,0)}
   else if(a==="day"){day=+v;ls.set("day",day)}
   else if(a==="me"){me=+v;ls.set("me",me)}
   else if(a==="n"){const id=day+"-"+me+"-"+v,n=(S.log[id]?.n||0)+ +b.dataset.d;save("log",id,n>0?{p:me,day,c:v,n,at:Date.now()}:null)}
@@ -681,7 +703,7 @@ document.addEventListener("click",e=>{
   else if(a==="res")save("wild",v,{...S.wild[v],done:b.dataset.d==="1"});
   else if(a==="unwild")save("wild",v,null);
   else if(a==="punish")cfg({punish:{...S.cfg.punish,[day]:PUNISH[Math.random()*PUNISH.length|0]}});
-  else if(a==="launch"){cfg({flash:{i:Math.random()*FLASH.length|0,until:Date.now()+18e5,day}});toast("Lanzado. Pulsa «Avisar al grupo»: solo lo ve quien tenga la app abierta.")}
+  else if(a==="launch"){cfg({flash:{i:Math.random()*FLASH.length|0,until:Date.now()+18e5,day:hoy()}});toast("Lanzado. Pulsa «Avisar al grupo»: solo lo ve quien tenga la app abierta.")}
   else if(a==="team")cfg({teams:S.cfg.teams.map((t,i)=>i===+v?1-t:t)});
   else if(a==="draw")cfg({teams:[0,0,0,0,1,1,1,1].map(t=>[Math.random(),t]).sort((x,y)=>x[0]-y[0]).map(x=>x[1])});
   else if(a==="names"){cfg({names:S.cfg.names.map((n,i)=>$("n"+i).value.trim()||n)});toast("Nombres guardados")}
@@ -712,6 +734,7 @@ document.addEventListener("change",e=>{
   if(e.target.id==="file"){const fs=[...e.target.files].slice(0,10);e.target.value="";e.target.blur();(async()=>{for(const f of fs)await upload(f,proof)})();return}
   const k=e.target.dataset?.vote;if(!k)return;
   if(!owner&&db&&mine===null){toast("Elige tu nombre para votar.");render(true);return}
+  if(day>hoy()){toast("La votación se abre el "+DATES[day]+".");render(true);return}
   const id=day+"-"+me,v={...S.vote[id],p:me,day};
   if(e.target.value==="")delete v[k];else v[k]=+e.target.value;
   e.target.blur();save("vote",id,v);
@@ -720,7 +743,7 @@ document.addEventListener("focusout",()=>setTimeout(()=>{if(!/INPUT|SELECT|BUTTO
 const fotoUrl=id=>SB_URL+"/storage/v1/object/public/fotos/"+id;
 const valid=e=>e&&Number.isInteger(e.p)&&Number.isInteger(e.day)&&["n","u","i","at"].every(k=>e[k]===undefined||Number.isInteger(e[k]))&&(e.c===undefined||/^\w*$/.test(e.c))&&e.p>=0&&e.p<8&&e.day>=0&&e.day<5&&["target","m","f","first","last"].every(k=>e[k]===undefined||(Number.isInteger(e[k])&&e[k]>=0&&e[k]<8));
 function local(msg){const c=ls.get("copa");if(c)Object.assign(S,c);$("status").textContent=msg;render(true)}
-autoDay();render(true);setInterval(flashBar,20000);setInterval(dailyBar,60000);
+autoDay();render(true);setInterval(flashBar,20000);setInterval(()=>{if(autoDay())render(true);else dailyBar()},60000);
 (async()=>{
   const sn=ls.get("snap"),boot=()=>{P=sn.P;J=sn.J||{};S.cfg={...BASE,...sn.cfg};owner=ls.get("own:"+uid)??false;overlay();ready=true;rebuild();stat();render(true)};
   if(sn?.P&&sn.uid&&sn.uid===window.savedUid?.()){uid=sn.uid;boot()}
@@ -740,6 +763,6 @@ autoDay();render(true);setInterval(flashBar,20000);setInterval(dailyBar,60000);
   db.collection("config").onSnapshot(q=>{S.cfg={...BASE};J={};q.docs.forEach(d=>{if(d.id==="main")S.cfg={...BASE,...d.data()};if(d.id==="judge")J=d.data()});overlay();done("config",q.metadata.fromCache)},fail);
 })();
 </script>
-<script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
+<script>if("serviceWorker"in navigator){let nueva=false;const habia=!!navigator.serviceWorker.controller;addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(r=>document.addEventListener("visibilitychange",()=>{if(document.hidden)return;if(nueva)location.reload();else r.update().catch(()=>{})})).catch(()=>{}));navigator.serviceWorker.addEventListener("controllerchange",()=>{nueva=habia})}</script>
 </body>
 </html>
