@@ -4,6 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d1b2e">
+<meta name="robots" content="noindex">
+<meta name="description" content="8 riders. 5 días. Una sola gloria.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Copa Tourmalet">
+<meta property="og:description" content="8 riders. 5 días. Una sola gloria. Entra y elige tu nombre.">
+<meta property="og:url" content="https://ibanezrizoalvaro-creator.github.io/copa-tourmalet/">
+<meta property="og:image" content="https://ibanezrizoalvaro-creator.github.io/copa-tourmalet/icons/portada.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -12,13 +23,18 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Copa Tourmalet</title>
 <meta name="claude:search" content="Torneo de esquí entre amigos: marcador de retos en pistas y carretera, ranking individual y por equipos, comodines, reto relámpago y castigos. Estilo señalización de estación de montaña.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:ital,wght@0,600;0,800;1,800&display=swap">
 <style>
+@font-face{font-family:"Barlow";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/barlow-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/barlow-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/barlow-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:800;font-display:swap;src:url(fonts/barlow-condensed-latin-800-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-style:italic;font-weight:800;font-display:swap;src:url(fonts/barlow-condensed-latin-800-italic.woff2) format("woff2")}
 /* Señalización de pistas: una columna de móvil, pestañas abajo */
 :root{--bg:#eef3f8;--card:#fff;--ink:#0d1b2e;--mute:#56677e;--line:#d3deea;--acc:#ff5a1f;--acc-ink:#1b0a03;--head:#0d1b2e;--head-ink:#fff;--verde:#1f9d55;--azul:#1d6fd1;--roja:#d92d20;--negra:#111}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#08111f;--card:#111e33;--ink:#eaf2fb;--mute:#94a7c2;--line:#233552;--head:#16294a;--negra:#e8eef6;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#08111f;--card:#111e33;--ink:#eaf2fb;--mute:#94a7c2;--line:#233552;--head:#16294a;--negra:#e8eef6;color-scheme:dark}
 *{box-sizing:border-box}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
 body{background:var(--bg);color:var(--ink);font:15px/1.4 Barlow,system-ui,sans-serif}
 .wrap{max-width:620px;margin:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:calc(14px + env(safe-area-inset-top,0px)) 100px;display:flex;flex-direction:column;gap:12px}
 h1,h2,.big{font-family:'Barlow Condensed',Impact,sans-serif;text-transform:uppercase;margin:0;line-height:1}
@@ -39,7 +55,8 @@ button.go{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .chips button{white-space:nowrap}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.grow{flex:1;min-width:0;overflow-wrap:anywhere}
+.grow{flex:1 1 150px;min-width:0;overflow-wrap:break-word}
+button.grow,input.grow{flex-basis:100px}
 .mute{color:var(--mute);font-size:13px}
 .big{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
 .pos{width:30px;text-align:center}
@@ -48,7 +65,7 @@ button.go{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
 .step{display:flex;align-items:center;gap:6px}
 .step b{min-width:20px;text-align:center}
 .step button{width:40px}
-input,select{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px;min-width:0}
+input,select{font-size:16px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px;min-width:0}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))}
 nav button{position:relative;flex:1;max-width:150px;padding:9px 0;font-size:12px}
 nav i{position:absolute;top:3px;right:12%;min-width:18px;height:18px;border-radius:9px;background:var(--roja);color:#fff;font:700 11px/18px Barlow,sans-serif;text-align:center}
@@ -57,6 +74,8 @@ nav i{position:absolute;top:3px;right:12%;min-width:18px;height:18px;border-radi
 .det{flex-basis:100%;border-top:1px solid var(--line);padding-top:8px;font-size:14px}
 .det div{display:flex;gap:10px;justify-content:space-between}
 details summary{cursor:pointer;font-weight:700}
+.names{display:grid;grid-template-columns:1fr 1fr;gap:8px}.names button{min-height:56px;font-size:17px;font-weight:700}.names small{display:block;font-size:12px;font-weight:500;color:var(--mute)}
+.steps{margin:6px 0 0;padding-left:20px}.steps li{padding:3px 0}
 details ol{margin:8px 0 0;padding-left:20px}
 #full{position:fixed;inset:0;z-index:20;background:#050b16;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px));text-align:center}
 #full img.f{max-width:100%;max-height:78vh;object-fit:contain}
@@ -87,14 +106,21 @@ body{margin:0}[hidden]{display:none!important}
 // conexión con Supabase
 const SB_URL="https://zldkkubydvxshwywjpjb.supabase.co";
 const SB_KEY="sb_publishable_2fW_lLnCXoESe3ZRjc5nzw_HriYn53u";
+window.savedUid=()=>{try{return JSON.parse(localStorage.getItem("sb-zldkkubydvxshwywjpjb-auth-token"))?.user?.id||null}catch(e){return null}};
 window.claude=(()=>{
   let sb,listeners=[],started;
   // sin cobertura no se espera: se sigue con lo guardado en el móvil
   const soonOr=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new TypeError("network")),ms))]);
+  // una petición colgada no bloquea las siguientes: se corta a los 15 s (10 min si es una foto o un vídeo)
+  const limited=(u,o={})=>{const c=new AbortController();setTimeout(()=>c.abort(),/\/storage\//.test(String(u?.url??u))?600000:15000);o.signal?.addEventListener("abort",()=>c.abort());return fetch(u,{...o,signal:c.signal})};
   const check=r=>{if(r.error)throw r.error;return r.data};
+  let turn=0,floor=0;const seen={};
   async function refresh(){
+    const n=++turn;
     for(const [name,next,fail] of listeners){
       try{const rows=check(await sb.from(name).select("*"));
+        if(n<floor||n<(seen[name]||0))continue;
+        seen[name]=n;
         next({docs:rows.map(r=>({id:name==="players"?r.uid:r.id,data:()=>name==="players"?{...r.data,slot:r.slot}:r.data})),metadata:{fromCache:false}})}
       catch(e){console.error(e);if(e?.code==="PGRST301"||/JWT/i.test(e?.message||"")){await sb.auth.signOut({scope:"local"});location.reload();return}fail?.(e)}
     }
@@ -106,9 +132,8 @@ window.claude=(()=>{
       getItem:k=>{try{const v=localStorage.getItem(k);if(v!==null)return mem[k]=v}catch(e){}return mem[k]??null},
       setItem:(k,v)=>{mem[k]=v;try{localStorage.setItem(k,v)}catch(e){}},
       removeItem:k=>{delete mem[k];try{localStorage.removeItem(k)}catch(e){}}};
-    sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{storage:store}});
-    let session=null,saved=null;
-    try{saved=JSON.parse(store.getItem("sb-zldkkubydvxshwywjpjb-auth-token"))?.user?.id||null}catch(e){}
+    sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{storage:store},global:{fetch:limited}});
+    let session=null;const saved=window.savedUid();
     try{session=await soonOr(sb.auth.getSession().then(r=>r.data.session),saved?(navigator.onLine?2500:300):20000)}catch(e){if(saved)session={user:{id:saved}}}
     if(!session&&saved&&!navigator.onLine)session={user:{id:saved}};
     if(!session){try{session=check(await sb.auth.signInAnonymously()).session}catch(e){if(!saved)throw e;session={user:{id:saved}}}}
@@ -127,8 +152,8 @@ window.claude=(()=>{
         if(t==="config"){check(await sb.from(t).upsert({id,data:d}))}
         else{const {slot,...data}=d;
           if(!check(await sb.from(t).update({data}).eq("uid",id).select("uid")).length)check(await sb.from(t).insert({uid:id,slot,data}))}
-        refresh()},
-      delete:async()=>{await live();check(await sb.from(t).delete().eq("uid",id));refresh()}}}
+        floor=turn+1;refresh()},
+      delete:async()=>{await live();check(await sb.from(t).delete().eq("uid",id));floor=turn+1;refresh()}}}
   };
   const assets={
     upload:async blob=>{
@@ -175,7 +200,7 @@ const BASE={names:["Alexia","Álvaro","Lluna","Javi","David","Paupe","Polonk","E
 const S={log:{},wild:{},vote:{},conf:{},like:{},caps:{},cfg:{...BASE},fotos:{}};
 const KEYS=["log","wild","vote","fotos","conf","like","caps"];
 let assets=null,uid=null,owner=true,mine=null,ready=false,fresh=false,pick=null,spectator=false,P={},J={},queue={};
-let db=null,tab="rank",day=0,me=0,holding=false;
+let db=null,tab="rank",day=0,me=0;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -204,7 +229,7 @@ function stat(){
 function write(path,data){outbox[path]=data??null;ls.set("outbox",outbox);stat();return flush(path)}
 function flush(path){
   queue[path]=(queue[path]||Promise.resolve()).then(async()=>{
-    if(!(path in outbox))return;
+    if(!db||!(path in outbox))return;
     const snap=outbox[path];
     await(snap?db.doc(path).set(snap):db.doc(path).delete());
     if(outbox[path]===snap){delete outbox[path];ls.set("outbox",outbox)}
@@ -229,7 +254,7 @@ function overlay(){
   });
 }
 function save(coll,id,data,forceJ){
-  if(!db){
+  if(!db&&!uid){
     if(coll==="config")S.cfg=data;else if(data)S[coll][id]=data;else delete S[coll][id];
     ls.set("copa",S);render();return;
   }
@@ -239,7 +264,7 @@ function save(coll,id,data,forceJ){
   if(!owner&&p!==mine){toast("Solo puedes apuntar lo tuyo.");return}
   const u=forceJ&&owner?null:holder(p);
   if(data){
-    if(u){P[u]=clone(P[u]);(P[u][coll]??={})[id]=data;write("players/"+u,P[u])}
+    if(u&&(p===mine||P[u][coll]?.[id])){P[u]=clone(P[u]);(P[u][coll]??={})[id]=data;write("players/"+u,P[u])}
     else{J=clone(J);(J[coll]??={})[id]=data;write("config/judge",J)}
   }else{
     let found=false;
@@ -273,6 +298,7 @@ async function shrink(file){
 async function upload(file,c){
   if(!assets||me===null)return;
   if(!owner&&mine===null){toast("Primero elige tu nombre.");return}
+  if(file.type.startsWith("video/")&&file.size>32*1048576){toast(`Ese vídeo pesa ${Math.round(file.size/1048576)} MB y el máximo es 32. Recórtalo a unos segundos.`);return}
   toast("Subiendo…");
   try{
     const r=await assets.upload(await shrink(file)),at=Date.now(),p=me;
@@ -294,10 +320,12 @@ function conf(e){
 }
 const pending=()=>Object.values(S.log).filter(e=>needC(e)&&conf(e)<e.n);
 function ptsOf(e){const c=ALL.find(x=>x[0]===e.c),n=conf(e);return e.c==="secret"?(n?30:0):e.c==="flash"?(n?25:0):c?c[3]*Math.min(n,c[4]):0}
+let allP=false;
 function pendingHtml(){
-  const l=pending().filter(e=>owner||(mine!==null&&e.p!==mine));
+  const l=pending().filter(e=>owner||(mine!==null&&e.p!==mine)).sort((a,b)=>(a.at??0)-(b.at??0));
   if(!l.length)return"";
-  return '<h2>Por confirmar</h2><div class="mute">Si lo has visto, confírmalo. Sin confirmación no suma.</div>'+l.map(e=>`<div class="card"><div class="grow"><b>${name(e.p)}</b> · ${esc(title(e))}${e.n>1?" ×"+e.n:""}<div class="mute">${DAYS[e.day]}</div></div><button class="go" data-a="conf" data-v="${e.day}|${e.p}|${e.c}${e.u||""}|${e.n}">Lo vi ✓</button></div>`).join("");
+  const k=allP||l.length<5?l:l.slice(0,3);
+  return `<h2>Por confirmar · ${l.length}</h2><div class="mute">Si lo has visto, confírmalo. Sin confirmación no suma.</div>`+k.map(e=>`<div class="card"><div class="grow"><b>${name(e.p)}</b> · ${esc(title(e))}${e.n>1?" ×"+e.n:""}<div class="mute">${DAYS[e.day]}</div></div><button class="go" data-a="conf" data-v="${e.day}|${e.p}|${e.c}${e.u||""}|${e.n}">Lo vi ✓</button></div>`).join("")+(l.length>4?`<button data-a="allp">${allP?"Ver menos":`Ver los otros ${l.length-3}`}</button>`:"");
 }
 // puntos por jugador; d = null para el total
 function scores(d,filter){
@@ -400,7 +428,7 @@ function resumen(){
   const cps=Object.values(S.caps);
   if(cps.length)h+="<h2>Cápsula del tiempo</h2>"+cps.map(c=>`<div class="card"><div class="grow"><b>${name(c.p)}</b> escribió: «${esc(c.text)}»</div></div>`).join("");
   if(ph.length)h+='<h2>Fotos del viaje</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">'+ph.map(x=>`<img loading="lazy" alt="" src="${esc(fotoUrl(x.id))}" style="width:100%;border-radius:8px">`).join("")+"</div>";
-  return h+'<div class="card"><img src="gaspard/gaspard-santa.png" alt="Gaspard" style="height:70px;margin-right:10px"><div class="grow"><b>Gaspard</b><div>Ha sido un placer. Volved a Tourmalet cuando queráis.</div></div></div><button data-a="copyres">Copiar resumen para WhatsApp</button>';
+  return h+'<div class="card"><img src="gaspard/gaspard-santa.png" alt="Gaspard" style="height:70px;margin-right:10px"><div class="grow"><b>Gaspard</b><div>Ha sido un placer. Volved a Tourmalet cuando queráis.</div></div></div><button data-a="copyres">Enviar resumen al grupo</button>';
 }
 const ago=t=>{const m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<1?"ahora mismo":m<60?`hace ${m} min`:m<1440?`hace ${Math.round(m/60)} h`:`hace ${Math.round(m/1440)} d`};
 function events(){
@@ -429,14 +457,15 @@ function detail(i){
 const HOW=`<details class="card" style="display:block"><summary>Cómo se juega</summary><ol><li>En <b>Retos</b> apuntas lo que haces cada día.</li><li>Lo que vale 20 puntos o más, los secretos y los relámpagos solo suman cuando otro pulsa «Lo vi ✓».</li><li>En <b>Cartas</b> tienes un reto secreto cada día de esquí y tres comodines para todo el viaje.</li><li>En <b>Fotos</b> subes las pruebas y das corazones a las de los demás.</li><li>Cada noche, en <b>Noche</b>: votáis el momentazo y la peor caída, y jugáis a las cartas.</li><li>La última noche se abre la gala y sale el campeón.</li></ol></details>`;
 const VIEWS={
 rank(){
-  const t=scores(null),td=scores(day),o=order(t),np=pending().length;
-  let h=HOW+"<h2>Clasificación general</h2>"+(np?`<div class="mute">⏳ ${np} reto${np>1?"s":""} esperan confirmación y aún no suman.</div>`:"")+o.map(([v,i],k)=>`<button class="card pl ${k===0&&v>0?"lead":""}" data-a="open" data-v="${i}" aria-expanded="${openP===i}"><div class="big pos">${1+t.filter(x=>x>v).length}</div><div class="grow"><b>${name(i)}</b><div class="mute">Equipo ${S.cfg.teams[i]?"B":"A"} · ${DAYS[day]}: ${td[i]}</div></div><div class="big">${v}</div>${openP===i?detail(i):""}</button>`).join("")+'<div class="mute">Toca a alguien para ver de dónde salen sus puntos.</div>';
+  const t=scores(null),td=scores(day),o=order(t),np=pending().length,now=tripDay(Date.now()-18e6);
+  const open=owner?[0,1,2,3,4].filter(d=>d<now&&!S.cfg.closed?.[d]&&Object.values(S.vote).some(v=>v.day===d)):[];
+  let h=open.map(d=>`<div class="card lead"><div class="grow"><b>Falta cerrar ${DAYS[d]}</b><div class="mute">Los votos de esa noche no suman hasta que lo cierres.</div></div><button class="go" data-a="closeday" data-v="${d}">Cerrar</button></div>`).join("")+HOW+"<h2>Clasificación general</h2>"+(np?`<div class="mute">⏳ ${np} reto${np>1?"s":""} esperan confirmación y aún no suman.</div>`:"")+o.map(([v,i],k)=>`<button class="card pl ${k===0&&v>0?"lead":""}" data-a="open" data-v="${i}" aria-expanded="${openP===i}"><div class="big pos">${1+t.filter(x=>x>v).length}</div><div class="grow"><b>${name(i)}</b><div class="mute">Equipo ${S.cfg.teams[i]?"B":"A"} · ${DAYS[day]}: ${td[i]}</div></div><div class="big">${v}</div>${openP===i?detail(i):""}</button>`).join("")+'<div class="mute">Toca a alguien para ver de dónde salen sus puntos.</div>';
   const ev=events().slice(0,6);
   if(ev.length)h+='<h2>Lo último</h2><div class="card" style="display:block">'+ev.map(([at,p,x])=>`<div style="padding:4px 0"><b>${name(p)}</b> · ${esc(x)} <span class="mute">${ago(at)}</span></div>`).join("")+"</div>";
   h+='<h2>Por equipos</h2><div class="mute">Media por persona, para que sea justo aunque los equipos no estén igualados.</div>';
   [0,1].forEach(k=>{const m=t.map((v,i)=>i).filter(i=>S.cfg.teams[i]===k);h+=row(`<b>Equipo ${k?"B":"A"}</b><div class="mute">${m.map(name).join(", ")}</div>`,m.length?Math.round(m.reduce((a,i)=>a+t[i],0)/m.length):0)});
   h+="<h2>Trofeos en juego</h2>"+trophies();
-  return h+'<button data-a="copy">Copiar clasificación para WhatsApp</button>';
+  return h+'<button data-a="copy">Enviar clasificación al grupo</button>';
 },
 retos(){
   let h=Object.values(S.wild).filter(w=>w.type==="encargo"&&w.done===null&&w.target===me).map(w=>`<div class="card lead"><div class="grow"><b>📜 Encargo de ${name(w.p)}</b><div>${esc(w.text)}</div><div class="mute">Si lo cumples, +15. Si no, −15. Lo decide el juez.</div></div></div>`).join("")+pendingHtml()+'<div class="mute">Apuntando puntos a:</div>'+chips(me,"me"),g="";
@@ -450,14 +479,14 @@ retos(){
 cartas(){
   let h='<div class="mute">Soy / juego la carta de:</div>'+chips(me,"me");
   if(!road(day)){const done=S.log[day+"-"+me+"-secret"];
-    h+=`<h2>Reto secreto · 30 pts</h2><div class="card"><div class="grow" id="secret">Que nadie mire la pantalla.</div><button data-a="peek">Ver / ocultar</button><button class="${done?"on":""}" data-a="secret">${done?"✓ Cumplido":"Cumplido"}</button></div>`}
+    h+=`<h2>Reto secreto · 30 pts</h2><div class="card"><div class="grow" style="flex-basis:100%" id="secret">Que nadie mire la pantalla.</div><button class="grow" data-a="peek">Ver / ocultar</button><button class="grow ${done?"on":""}" data-a="secret">${done?"✓ Cumplido":"Cumplido"}</button></div>`}
   h+='<h2>Comodines</h2><div class="mute">Cada carta se usa una sola vez en todo el viaje.</div>';
   const used=t=>S.wild[t+"-"+me];
   const others=S.cfg.names.map((n,i)=>i===me?"":`<option value="${i}">${esc(n)}</option>`).join("");
   const mine=items(day).filter(c=>S.log[day+"-"+me+"-"+c[0]]);
   h+=`<div class="card"><div class="grow"><b>✖️2 Doble</b><div class="mute">Duplica un reto que hayas hecho hoy.</div></div>${used("doble")?'<b>Gastada</b>':mine.length?`<select id="sd">${mine.map(c=>`<option value="${c[0]}">${c[2]}</option>`).join("")}</select><button class="go" data-a="wild" data-v="doble">Usar</button>`:'<span class="mute">Primero haz un reto</span>'}</div>`;
   h+=`<div class="card"><div class="grow"><b>🥷 Robo</b><div class="mute">Quita 15 puntos a alguien y quédatelos.</div></div>${used("robo")?'<b>Gastada</b>':`<select id="sr">${others}</select><button class="go" data-a="wild" data-v="robo">Usar</button>`}</div>`;
-  h+=`<div class="card"><div class="grow"><b>📜 Encargo</b><div class="mute">Impón un reto. Si lo cumple suma 15, si no resta 15.</div></div>${used("encargo")?'<b>Gastada</b>':`<select id="se">${others}</select><input id="st" maxlength="80" placeholder="Escribe el reto" aria-label="Reto"><button class="go" data-a="wild" data-v="encargo">Usar</button>`}</div>`;
+  h+=`<div class="card"><div class="grow" style="flex-basis:100%"><b>📜 Encargo</b><div class="mute">Impón un reto. Si lo cumple suma 15, si no resta 15.</div></div>${used("encargo")?'<b>Gastada</b>':`<select id="se">${others}</select><input id="st" class="grow" maxlength="80" placeholder="Escribe el reto" aria-label="Reto"><button class="go" data-a="wild" data-v="encargo">Usar</button>`}</div>`;
   const log=Object.entries(S.wild);
   if(log.length)h+="<h2>Jugadas</h2>"+log.map(([id,w])=>`<div class="card"><div class="grow">${DAYS[w.day]}: <b>${name(w.p)}</b> · ${w.type==="doble"?"doble":w.type==="robo"?"robo a "+name(w.target):"encargo a "+name(w.target)+": "+esc(w.text)+(w.done===null?"":w.done?" (cumplido)":" (fallado)")}</div>${owner&&w.type==="encargo"&&w.done===null?`<button data-a="res" data-v="${esc(id)}" data-d="1">Cumplido</button><button data-a="res" data-v="${esc(id)}" data-d="0">Fallado</button>`:""}${owner?`<button data-a="unwild" data-v="${esc(id)}">Deshacer</button>`:""}</div>`).join("");
   return h;
@@ -471,7 +500,7 @@ fotos(){
   }
   const list=photos().sort((a,b)=>b[1].at-a[1].at);
   if(!list.length&&!gasDue().length)h+='<div class="card">Aún no hay fotos. La primera prueba del viaje está por llegar.</div>';
-  return h+[...list.map(([k,x])=>[x.at,(()=>{const c=ALL.find(c=>c[0]===x.c);return `<div class="card">${x.video?`<video controls preload="metadata" src="${esc(fotoUrl(x.id))}"`+' style="width:100%;border-radius:8px"></video>':`<div style="position:relative;overflow:hidden;border-radius:8px;line-height:0"><img loading="lazy" alt="Foto de ${name(x.p)}" src="${esc(fotoUrl(x.id))}" data-a="zoom" style="width:100%;cursor:zoom-in">${peek(k)}</div>`}<div class="grow"><b>${name(x.p)}</b><div class="mute">${DAYS[x.day]} · ${c?c[2]:"Momento libre"}</div></div><button data-a="like" data-v="${esc(k)}" aria-label="Me gusta" aria-pressed="${!!S.like[likeId(k,x)]}">${S.like[likeId(k,x)]?"❤️":"🤍"} ${likes(k)||""}</button>${owner||x.p===mine?`<button data-a="delfoto" data-v="${esc(k)}">Borrar</button>`:""}</div>`})()]),...gasDue()].sort((a,b)=>b[0]-a[0]).map(x=>x[1]).join("");
+  return h+[...list.map(([k,x])=>[x.at,(()=>{const c=ALL.find(c=>c[0]===x.c);return `<div class="card">${x.video?`<video controls playsinline preload="metadata" src="${esc(fotoUrl(x.id))}#t=0.1"`+' style="width:100%;border-radius:8px"></video>':`<div style="position:relative;overflow:hidden;border-radius:8px;line-height:0"><img loading="lazy" alt="Foto de ${name(x.p)}" src="${esc(fotoUrl(x.id))}" data-a="zoom" style="width:100%;cursor:zoom-in">${peek(k)}</div>`}<div class="grow"><b>${name(x.p)}</b><div class="mute">${DAYS[x.day]} · ${c?c[2]:"Momento libre"}</div></div><button data-a="like" data-v="${esc(k)}" aria-label="Me gusta" aria-pressed="${!!S.like[likeId(k,x)]}">${S.like[likeId(k,x)]?"❤️":"🤍"} ${likes(k)||""}</button>${owner||x.p===mine?`<button data-a="delfoto" data-v="${esc(k)}">Borrar</button>`:""}</div>`})()]),...gasDue()].sort((a,b)=>b[0]-a[0]).map(x=>x[1]).join("");
 },
 noche(){
   if(gala>=0){
@@ -481,7 +510,7 @@ noche(){
     else h+="<h2>Premios especiales</h2>"+trophies()+resumen();
     return h+'<button data-a="gala" data-v="-1">Salir de la gala</button>';
   }
-  let h=(day===1?'<h2>Las 12 uvas</h2><div class="card lead"><div class="grow">Cuenta atrás y campanadas en pantalla, también sin cobertura. Va con el reloj de este móvil.</div><button data-a="uvas" data-v="1">Ensayo</button><button class="go" data-a="uvas" data-v="0">Abrir</button></div>':'')+'<h2>La última bajada</h2><div class="mute">Elegid nivel. Atrevido y Fuera de pista, solo si apetece a todos. Nadie toca ni besa a quien no quiera.</div><div class="chips">'+LEVELS.map(([k,l])=>`<button class="${k===level?"on":""}" data-a="level" data-v="${k}"><span class="sign" style="display:inline-block;background:var(--${k});border:1px solid var(--mute);vertical-align:-2px"></span> ${l}</button>`).join("")+"</div>";
+  let h=(day===1?'<h2>Las 12 uvas</h2><div class="card lead"><div class="grow" style="flex-basis:100%">Cuenta atrás y campanadas en pantalla, también sin cobertura. Va con el reloj de este móvil.</div><button class="grow" data-a="uvas" data-v="1">Ensayo</button><button class="go grow" data-a="uvas" data-v="0">Abrir</button></div>':'')+'<h2>La última bajada</h2><div class="mute">Elegid nivel. Atrevido y Fuera de pista, solo si apetece a todos. Nadie toca ni besa a quien no quiera.</div><div class="chips">'+LEVELS.map(([k,l])=>`<button class="${k===level?"on":""}" data-a="level" data-v="${k}"><span class="sign" style="display:inline-block;background:var(--${k});border:1px solid var(--mute);vertical-align:-2px"></span> ${l}</button>`).join("")+"</div>";
   h+='<div class="mute">Juegan esta noche (toca para quitar):</div><div class="chips">'+S.cfg.names.map((n,i)=>`<button class="${out.includes(i)?"":"on"}" data-a="out" data-v="${i}">${esc(n)}</button>`).join("")+"</div>";
   h+=`<div class="card lead"><div class="grow" style="flex-basis:100%;min-height:90px">${card?`${card[2]?'<img src="gaspard/gaspard.png" alt="Gaspard" style="height:64px;float:left;margin:0 10px 4px 0">':''}<div class="mute">${esc(card[0])} · carta ${turn}</div><div style="font-size:21px;font-weight:600">${esc(card[1])}</div>`:"Poned el móvil en el centro y sacad carta por turnos."}</div><button class="go grow" data-a="card">Sacar carta</button>${card?'<button class="grow" data-a="pena">No cumple: penalización</button>':""}${pena?`<div style="flex-basis:100%"><b>Penalización:</b> ${esc(pena)}</div>`:""}</div><div class="mute">Con o sin alcohol, a sorbos. Cualquiera puede pasar de una carta sin dar explicaciones. No da puntos para la Copa.</div>`;
   h+='<h2>Voto y porra</h2><div class="mute">Soy:</div>'+chips(me,"me");
@@ -514,16 +543,20 @@ juez(){
 function who(){
   if(pick!==null&&holder(pick))pick=null;
   if(pick!==null)return `<h2>¿Seguro que eres ${name(pick)}?</h2><div class="card">No podrás cambiarlo después.</div><button class="go" data-a="claim">Sí, soy ${name(pick)}</button><button data-a="back">Volver</button>`;
-  return HOW+'<h2>¿Quién eres?</h2><div class="mute">Elige tu nombre. Solo podrás apuntar lo tuyo. Si ya lo elegiste en otro móvil o navegador, tócalo y pon tu código.</div>'+S.cfg.names.map((n,i)=>`<button data-a="${holder(i)?"recover":"pick"}" data-v="${i}">${esc(n)}${holder(i)?" · ya elegido (¿eres tú?)":""}</button>`).join("")+'<button data-a="watch">Solo quiero mirar</button>';
+  return '<h2>¿Quién eres?</h2><div class="mute">Elige tu nombre. Se elige una vez y solo podrás apuntar lo tuyo.</div><div class="names">'+S.cfg.names.map((n,i)=>`<button data-a="${holder(i)?"recover":"pick"}" data-v="${i}">${esc(n)}${holder(i)?"<small>Ya elegido. ¿Eres tú?</small>":""}</button>`).join("")+'</div>'+HOW+'<button data-a="watch">Solo quiero mirar</button>';
 }
 let code=ls.get("code");
 async function getCode(){if(mine===null||!window.gameApi)return;try{const c=await window.gameApi.code();if(c&&c!==code){code=c;ls.set("code",c);render()}}catch(e){}}
+function send(text){
+  if(navigator.share){navigator.share({text}).catch(()=>{});return}
+  (navigator.clipboard?.writeText(text)??Promise.reject()).then(()=>toast("Copiado. Pégalo en el grupo.")).catch(()=>toast("No se pudo copiar en este móvil."));
+}
 function flashBar(){
   $("note").innerHTML=ready&&S.cfg.note?`<div class="card lead"><div class="grow">📣 ${esc(S.cfg.note)}</div></div>`:"";
   const f=S.cfg.flash,left=f?Math.ceil((f.until-Date.now())/60000):0;
   if(!f||left<=0){$("flash").innerHTML="";return}
   const done=S.log[f.day+"-"+me+"-flash"+f.until];
-  $("flash").innerHTML=`<div class="card lead"><div class="grow"><b>⚡ Relámpago · quedan ${left} min</b><div>${esc(FLASH[f.i]??"")}</div></div>${owner||mine!==null?`<button class="go" data-a="flash" ${done?"disabled":""}>${done?"Hecho":"Hecho: "+name(me)}</button>`:""}</div>`;
+  $("flash").innerHTML=`<div class="card lead"><div class="grow"><b>⚡ Relámpago · quedan ${left} min</b><div>${esc(FLASH[f.i]??"")}</div></div>${owner||mine!==null?`<button class="go" data-a="flash" ${done?"disabled":""}>${done?"Hecho":"Hecho: "+name(me)}</button>`:""}${owner?'<button class="grow" data-a="sendflash">Avisar al grupo</button>':""}</div>`;
 }
 // aviso del día: reto de Gaspard y cuenta atrás
 const TRIP=[[2026,11,30],[2026,11,31],[2027,0,1],[2027,0,2],[2027,0,3]];
@@ -536,7 +569,7 @@ function dailyBar(){
   const el=$("daily"),d=tripDay(),img='<img src="gaspard/gaspard.png" alt="" style="height:52px;margin-right:8px">';
   if(!ready||d===5){el.innerHTML="";return}
   if(d<0){const n=Math.ceil((new Date(...TRIP[0])-Date.now())/864e5);
-    el.innerHTML=`<div class="card">${img}<div class="grow"><b>Faltan ${n} día${n>1?"s":""} para Tourmalet</b><div class="mute">Gaspard ya tiene la maleta hecha.</div></div></div>`;return}
+    el.innerHTML=`<div class="card">${img}<div class="grow"><b>${n>1?`Faltan ${n} días`:"Falta 1 día"} para Tourmalet</b><div class="mute">${n>1?"Gaspard ya tiene la maleta hecha.":"¡Mañana salimos! Gaspard ya tiene la maleta hecha."}</div></div></div>`;return}
   const g=GAS[d],[y,m,dd]=TRIP[d],left=new Date(y,m,dd+1)-Date.now(),h=Math.floor(left/36e5),mi=Math.floor(left%36e5/6e4),done=S.log[d+"-"+me+"-"+g[0]];
   el.innerHTML=`<div class="card lead">${img}<div class="grow"><b>Reto de Gaspard de hoy</b><div>${esc(g[2])}</div><div class="mute">+${g[3]} pts · quedan ${h} h ${mi} min</div></div>${owner||mine!==null?`<button class="go" data-a="gdone" data-v="${d}">${done?"✓ Hecho":"Hecho"}</button>`:""}</div>`;
 }
@@ -569,28 +602,46 @@ addEventListener("beforeinstallprompt",e=>{e.preventDefault();ip=e;instBar()});
 function instBar(){
   const el=$("install"),std=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
   if(std||ls.get("noinst")||!ready){el.innerHTML="";return}
-  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
-  el.innerHTML=`<div class="card"><div class="grow"><b>Instálala como app</b><div class="mute">${ip?"Un toque y queda en tu pantalla de inicio.":ios?(mine===null?"Hazlo antes de elegir tu nombre. En Safari, toca Compartir y «Añadir a pantalla de inicio». Luego ábrela desde el icono.":"En Safari, toca Compartir y «Añadir a pantalla de inicio». Al abrirla te pedirá el nombre otra vez: toca el tuyo y pon tu código"+(code?" "+code:"")+"."):"Menú ⋮ del navegador y «Instalar aplicación» o «Añadir a pantalla de inicio»."}</div></div>${ip?'<button class="go" data-a="inst">Instalar</button>':""}<button data-a="noinst">Ahora no</button></div>`;
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),share=/crios/i.test(navigator.userAgent)?"Toca el icono de compartir, en la barra de arriba.":"Toca <b>···</b> junto a la dirección y luego <b>Compartir</b>.";
+  if(!ios&&mine===null&&!spectator){el.innerHTML="";return}
+  if(ios&&mine===null){el.innerHTML=`<div class="card lead" style="display:block"><b>En iPhone, primero ponla en tu pantalla de inicio</b><ol class="steps"><li>${share}</li><li>Baja y toca <b>Añadir a pantalla de inicio</b>. Luego, <b>Añadir</b>.</li><li>Ábrela desde el icono de Gaspard y elige ahí tu nombre.</li></ol></div>`;return}
+  el.innerHTML=`<div class="card"><div class="grow"><b>Instálala como app</b><div class="mute">${ip?"Un toque y queda en tu pantalla de inicio.":ios?share+" Después, «Añadir a pantalla de inicio». Al abrirla te pedirá el nombre otra vez: toca el tuyo y pon tu código"+(code?" "+code:"")+".":"Menú ⋮ del navegador y «Instalar aplicación» o «Añadir a pantalla de inicio»."}</div></div>${ip?'<button class="go" data-a="inst">Instalar</button>':""}<button data-a="noinst">Ahora no</button></div>`;
 }
 function render(force){
   flashBar();dailyBar();instBar();
   const big=tab==="rank"||mine===null&&!spectator&&!owner;
-  document.querySelector("header").classList.toggle("mini",!big);$("daily").hidden=$("install").hidden=!big;
+  document.querySelector("header").classList.toggle("mini",!big);$("daily").hidden=!big||mine===null&&!spectator;$("install").hidden=!big;
   $("days").innerHTML=DAYS.map((d,i)=>`<button class="${i===day?"on":""}" data-a="day" data-v="${i}">${d}<small>${["30 dic","31 dic","1 ene","2 ene","3 ene"][i]}</small></button>`).join("");
   $("nav").innerHTML=[["rank","🏆<br>Ranking"],["retos","🎿<br>Retos"],["cartas","🃏<br>Cartas"],["fotos","📷<br>Fotos"],["noche","🌙<br>Noche"],["juez",owner?"⚖️<br>Juez":"📖<br>Reglas"]].map(([k,l])=>`<button class="${k===tab?"on":""}" data-a="tab" data-v="${k}">${l}${k==="retos"&&nPend()?`<i>${nPend()}</i>`:""}</button>`).join("");
   // no repintar mientras alguien escribe o elige
   if(!force&&/INPUT|SELECT/.test(document.activeElement?.tagName))return;
-  const choosing=db&&ready&&fresh&&uid&&mine===null&&!spectator;
+  const choosing=!!(db&&ready&&fresh&&uid&&mine===null&&!spectator);
   $("nav").hidden=choosing;
-  if(!ready){$("nav").hidden=true;$("view").innerHTML='<div class="card">Cargando el marcador… Si no aparece, revisa la cobertura y recarga.</div>';return}
-  $("view").innerHTML=choosing?who():VIEWS[tab]();
+  $("days").hidden=choosing;
+  if(!ready){$("nav").hidden=$("days").hidden=true;$("view").innerHTML='<div class="card">Cargando el marcador… Si no aparece, revisa la cobertura y recarga.</div>';return}
+  paint(choosing?who():VIEWS[tab](),force);
+}
+// cambia solo las tarjetas distintas: no se pierde lo que alguien está escribiendo ni se recargan fotos y vídeos
+function paint(h,force){
+  const v=$("view"),t=document.createElement("template"),old=new Map(),typed={};
+  if(force)v.textContent="";
+  v.querySelectorAll("input[id],select[id]").forEach(e=>{
+    if(e.dataset.vote)return;
+    const was=e.tagName==="SELECT"?([...e.options].find(o=>o.defaultSelected)??e.options[0])?.value:e.defaultValue;
+    if(e.value!==was)typed[e.id]=e.value});
+  [...v.children].forEach(n=>{if(n._h)old.has(n._h)?old.get(n._h).push(n):old.set(n._h,[n])});
+  t.innerHTML=h;
+  const next=[...t.content.children].map(n=>{const k=n.outerHTML,o=old.get(k)?.shift();if(o)return o;n._h=k;return n}),keep=new Set(next);
+  [...v.childNodes].forEach(n=>{if(!keep.has(n))n.remove()});
+  next.forEach((n,i)=>{if(v.children[i]!==n)v.insertBefore(n,v.children[i]??null)});
+  Object.entries(typed).forEach(([id,x])=>{const e=$(id);if(e&&e.value!==x)e.value=x});
 }
 const cfg=ch=>save("config","main",{...S.cfg,...ch});
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-a]");if(!b)return;
   const a=b.dataset.a,v=b.dataset.v;
   if(!owner&&db&&mine===null&&["n","secret","flash","wild","conf","gdone","like","cap","uncap"].includes(a)){spectator=false;pick=null;render(true);toast("Elige tu nombre para apuntar.");return}
-  if(!owner&&["res","unwild","punish","launch","team","draw","names","close","free","me","toggleconf","note","reset"].includes(a))return;
+  if(!owner&&["res","unwild","punish","launch","team","draw","names","close","closeday","sendflash","free","me","toggleconf","note","reset"].includes(a))return;
   if(a==="shut"){closeFull();return}
   if(a==="zoom"){const f=$("full");f.innerHTML="";const i=new Image();i.className="f";i.alt="Foto ampliada";i.src=b.src;const r=document.createElement("div");r.innerHTML='<button data-a="shut">Cerrar</button> <a target="_blank" rel="noopener">Abrir para guardar</a>';r.lastChild.href=b.src;f.append(i,r);f.hidden=false;return}
   if(a==="uvas"){uvas(v==="1");return}
@@ -609,7 +660,7 @@ document.addEventListener("click",e=>{
   else if(a==="day"){day=+v;ls.set("day",day)}
   else if(a==="me"){me=+v;ls.set("me",me)}
   else if(a==="n"){const id=day+"-"+me+"-"+v,n=(S.log[id]?.n||0)+ +b.dataset.d;save("log",id,n>0?{p:me,day,c:v,n,at:Date.now()}:null)}
-  else if(a==="peek"){const s=$("secret");holding=!holding;s.textContent=holding?secretOf(me,day):"Que nadie mire la pantalla.";return}
+  else if(a==="peek"){const s=$("secret"),on=s.dataset.on=s.dataset.on?"":"1";s.textContent=on?secretOf(me,day):"Que nadie mire la pantalla.";return}
   else if(a==="secret"){const id=day+"-"+me+"-secret";save("log",id,S.log[id]?null:{p:me,day,c:"secret",n:1,at:Date.now()})}
   else if(a==="flash"){const f=S.cfg.flash;save("log",f.day+"-"+me+"-flash"+f.until,{p:me,day:f.day,c:"flash",n:1,u:f.until,i:f.i,at:Date.now()})}
   else if(a==="wild"){const w={type:v,p:me,day,done:null,at:Date.now()};
@@ -620,15 +671,17 @@ document.addEventListener("click",e=>{
   else if(a==="conf"){const [d,t,k,n]=v.split("|");
     if(owner)save("conf",`${d}-${t}-J-${k}`,{p:+t,day:+d,target:+t,c:k,n:+n},true);
     else if(mine!==null&&mine!==+t)save("conf",`${d}-${mine}-${t}-${k}`,{p:mine,day:+d,target:+t,c:k,n:+n})}
+  else if(a==="allp")allP=!allP;
   else if(a==="toggleconf")cfg({confirm:S.cfg.confirm===false});
   else if(a==="gdone"){const g=GAS[+v][0],id=v+"-"+me+"-"+g;save("log",id,S.log[id]?null:{p:me,day:+v,c:g,n:1,at:Date.now()})}
   else if(a==="inst"){ip?.prompt();ip=null;instBar();return}
   else if(a==="noinst"){ls.set("noinst",1);instBar();return}
-  else if(a==="copyres"){const t=resumenTxt();(navigator.clipboard?.writeText(t)??Promise.reject()).then(()=>toast("Copiado")).catch(()=>toast("No se pudo copiar en este móvil."));return}
+  else if(a==="copyres"){send(resumenTxt());return}
+  else if(a==="sendflash"){send("⚡ Reto relámpago: "+FLASH[S.cfg.flash.i]+". Tenéis hasta las "+new Date(S.cfg.flash.until).toTimeString().slice(0,5)+" y vale 25 puntos. "+location.href.split(/[?#]/)[0]);return}
   else if(a==="res")save("wild",v,{...S.wild[v],done:b.dataset.d==="1"});
   else if(a==="unwild")save("wild",v,null);
   else if(a==="punish")cfg({punish:{...S.cfg.punish,[day]:PUNISH[Math.random()*PUNISH.length|0]}});
-  else if(a==="launch"){cfg({flash:{i:Math.random()*FLASH.length|0,until:Date.now()+18e5,day}});toast("¡Reto relámpago lanzado!")}
+  else if(a==="launch"){cfg({flash:{i:Math.random()*FLASH.length|0,until:Date.now()+18e5,day}});toast("Lanzado. Pulsa «Avisar al grupo»: solo lo ve quien tenga la app abierta.")}
   else if(a==="team")cfg({teams:S.cfg.teams.map((t,i)=>i===+v?1-t:t)});
   else if(a==="draw")cfg({teams:[0,0,0,0,1,1,1,1].map(t=>[Math.random(),t]).sort((x,y)=>x[0]-y[0]).map(x=>x[1])});
   else if(a==="names"){cfg({names:S.cfg.names.map((n,i)=>$("n"+i).value.trim()||n)});toast("Nombres guardados")}
@@ -649,9 +702,9 @@ document.addEventListener("click",e=>{
   else if(a==="level"){level=v;card=null;pena=""}
   else if(a==="out"){out=out.includes(+v)?out.filter(i=>i!==+v):[...out,+v];ls.set("out",out)}
   else if(a==="gala"){if(v==="0"&&!confirm("La gala enseña el podio. ¿Estáis todos?"))return;gala=+v}
+  else if(a==="closeday")cfg({closed:{...S.cfg.closed,[v]:true}});
   else if(a==="close")cfg({closed:{...S.cfg.closed,[day]:!S.cfg.closed?.[day]}});
-  else if(a==="copy"){const t="🏔️ Copa Tourmalet\n"+order(scores(null)).map(([p,i],k)=>`${k+1}. ${S.cfg.names[i]}: ${p}`).join("\n");
-    (navigator.clipboard?.writeText(t)??Promise.reject()).then(()=>toast("Copiada")).catch(()=>toast("No se pudo copiar en este móvil."));return}
+  else if(a==="copy"){const t="🏔️ Copa Tourmalet\n"+order(scores(null)).map(([p,i],k)=>`${k+1}. ${S.cfg.names[i]}: ${p}`).join("\n");send(t);return}
   render(["tab","me","day","pick","back"].includes(a));
 });
 document.addEventListener("change",e=>{
@@ -669,14 +722,16 @@ const valid=e=>e&&Number.isInteger(e.p)&&Number.isInteger(e.day)&&["n","u","i","
 function local(msg){const c=ls.get("copa");if(c)Object.assign(S,c);$("status").textContent=msg;render(true)}
 autoDay();render(true);setInterval(flashBar,20000);setInterval(dailyBar,60000);
 (async()=>{
+  const sn=ls.get("snap"),boot=()=>{P=sn.P;J=sn.J||{};S.cfg={...BASE,...sn.cfg};owner=ls.get("own:"+uid)??false;overlay();ready=true;rebuild();stat();render(true)};
+  if(sn?.P&&sn.uid&&sn.uid===window.savedUid?.()){uid=sn.uid;boot()}
   db=window.claude?.use?await window.claude.use("db"):null;
   if(!db){$("status").textContent="No se puede conectar. Revisa la cobertura y recarga la página.";$("view").innerHTML="";$("nav").hidden=true;return}
   const user=await window.claude.use("user");
-  uid=await user?.id()??null;
-  try{owner=!!(await user?.isOwner());ls.set("own:"+uid,owner)}catch(e){owner=ls.get("own:"+uid)??false}
+  const id=await user?.id()??null;
   assets=await window.claude.use("assets");
-  const sn=ls.get("snap");
-  if(sn&&sn.uid===uid&&sn.P){P=sn.P;J=sn.J||{};S.cfg={...BASE,...sn.cfg};overlay();ready=true;rebuild();stat();render(true)}
+  if(id!==uid||!ready){uid=id;owner=ls.get("own:"+uid)??false;ready=false;P={};J={};if(sn?.P&&sn.uid===uid)boot();else rebuild()}
+  retry();
+  user?.isOwner().then(o=>{o=!!o;ls.set("own:"+uid,o);if(o!==owner){owner=o;rebuild();if(ready)render(true)}}).catch(()=>{});
   const slow=setTimeout(stat,10000);
   const got={};
   const done=(k,fromCache)=>{if(!fromCache)got[k]=true;if(got.players&&got.config){ready=fresh=true;clearTimeout(slow);ls.set("snap",{uid,P,J,cfg:S.cfg,at:Date.now()});stat()}rebuild();if(fresh){news();if(mine!==null&&!getCode.f){getCode.f=1;getCode()}}render()};
