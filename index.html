@@ -626,12 +626,12 @@ function instBar(){
   el.innerHTML=`<div class="card"><div class="grow"><b>Instálala como app</b><div class="mute">${ip?"Un toque y queda en tu pantalla de inicio.":ios?share+" Después, «Añadir a pantalla de inicio». Al abrirla te pedirá el nombre otra vez: toca el tuyo y pon tu código"+(code?" "+code:"")+".":"Menú ⋮ del navegador y «Instalar aplicación» o «Añadir a pantalla de inicio»."}</div></div>${ip?'<button class="go" data-a="inst">Instalar</button>':""}<button data-a="noinst">Ahora no</button></div>`;
 }
 function render(force){
-  const last=Math.max(0,Math.min(4,hoy())),fixed=["retos","cartas"].includes(tab)&&!owner;
+  const t=hoy(),last=Math.max(0,Math.min(4,t)),fixed=["retos","cartas"].includes(tab)&&!owner;
   day=fixed?last:Math.min(day,last);
   flashBar();dailyBar();instBar();
   const big=tab==="rank"||mine===null&&!spectator&&!owner;
   document.querySelector("header").classList.toggle("mini",!big);$("daily").hidden=!big||mine===null&&!spectator;$("install").hidden=!big;
-  $("days").innerHTML=DAYS.map((d,i)=>`<button class="${i===day?"on":""}" data-a="day" data-v="${i}" ${i>last?"disabled":""}>${d}<small>${i>last?"🔒 ":""}${DATES[i]}</small></button>`).join("");
+  $("days").innerHTML=DAYS.map((d,i)=>`<button class="${i===day&&t>=0?"on":""}" data-a="day" data-v="${i}" ${i>t?"disabled":""}>${d}<small>${i>t?"🔒 ":""}${DATES[i]}</small></button>`).join("");
   $("nav").innerHTML=[["rank","🏆<br>Ranking"],["retos","🎿<br>Retos"],["cartas","🃏<br>Cartas"],["fotos","📷<br>Fotos"],["noche","🌙<br>Noche"],["juez",owner?"⚖️<br>Juez":"📖<br>Reglas"]].map(([k,l])=>`<button class="${k===tab?"on":""}" data-a="tab" data-v="${k}">${l}${k==="retos"&&nPend()?`<i>${nPend()}</i>`:""}</button>`).join("");
   // no repintar mientras alguien escribe o elige
   if(!force&&/INPUT|SELECT/.test(document.activeElement?.tagName))return;
