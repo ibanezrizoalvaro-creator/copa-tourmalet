@@ -177,7 +177,7 @@ const road=d=>d===0||d===4;
 // [id, grupo, texto, puntos, máximo por día, color]
 const SKI=[
 ["verde","Pistas","Bajar una verde",5,3,"verde"],["azul","Pistas","Bajar una azul",10,5,"azul"],["roja","Pistas","Bajar una roja",20,5,"roja"],["negra","Pistas","Bajar una negra",35,4,"negra"],
-["primero","Pistas","Primera bajada del día (estar en la primera silla)",20,1],["nobast","Pistas","Bajar una azul sin bastones (o de espaldas al valle con snow)",20,1],["tren","Pistas","Tren: 4 o más en fila bajando una pista entera",15,1],
+["primero","Pistas","Primera bajada del día: ser el primero del grupo en bajar",20,1],["nobast","Pistas","Bajar una azul sin bastones (o de espaldas al valle con snow)",20,1],["tren","Pistas","Tren: 4 o más en fila bajando una pista entera",15,1],
 ["g360","Estilo","Giro de 360° (parado cuenta)",15,1],["salto","Estilo","Salto épico en zona habilitada (con vídeo)",30,1],["truco","Estilo","Tu mejor truco que ya domines",25,1],["peli","Estilo","Toma de película: grabar a otro siguiéndole",15,1],["croqueta","Estilo","La croqueta: caída tonta sin daños (consolación)",5,2],
 ["disfraz","Social","Foto con alguien disfrazado o con un gorro ridículo",20,1],["frances","Social","Que alguien francés te enseñe una expresión",20,1],["cima","Social","Foto de grupo en un punto alto con pose absurda",10,1],["cubata","Social","Cubata de après-ski o refresco (ya sin esquís)",10,1],["cocina","Social","Preparar la cena o recoger sin que te lo pidan",20,1]];
 const ROAD=[
@@ -313,20 +313,34 @@ const title=e=>e.c==="secret"?"Reto secreto: "+secretOf(e.p,e.day):e.c==="flash"
 const nPend=()=>pending().filter(e=>owner||(mine!==null&&e.p!==mine)).length;
 // todos los retos suman cuando otro jugador o el juez los confirma
 const needC=()=>S.cfg.confirm!==false;
-function conf(e){
-  if(!needC(e))return e.n;
-  const k=e.c+(e.u||"");let m=0;
-  Object.values(S.conf).forEach(x=>{if(x.target===e.p&&x.day===e.day&&x.c===k&&(x.j||x.p!==x.target))m=Math.max(m,x.n||1)});
-  return Math.min(e.n,m);
+// retos de «el primero»: se los queda quien los reclama antes. Si hay varios al día, son para todo el grupo
+const SOLO=["nieve","animal","primero"];
+const solo=e=>SOLO.includes(e.c)||e.c==="flash"&&/^El primero/.test(FLASH[e.i]??"");
+const tope=c=>ALL.find(x=>x[0]===c)?.[4]??1;
+const rivales=(day,c,u)=>Object.values(S.log).filter(x=>x.day===day&&x.c===c&&(x.u||"")===(u||"")).sort((a,b)=>(a.at??0)-(b.at??0)||a.p-b.p);
+function toca(e){ // cuánto le corresponde de lo que ha apuntado
+  if(!solo(e))return e.n;
+  let left=tope(e.c);
+  for(const x of rivales(e.day,e.c,e.u)){const n=Math.min(x.n,left);if(x.p===e.p)return n;left-=n}
+  return 0;
 }
-const pending=()=>Object.values(S.log).filter(e=>needC(e)&&conf(e)<e.n);
+const quedan=(day,c)=>tope(c)-rivales(day,c).reduce((a,x)=>a+toca(x),0);
+const quien=(day,c,u,no)=>rivales(day,c,u).filter(x=>x.p!==no&&toca(x)>0).map(x=>S.cfg.names[x.p]+(tope(c)>1?" ×"+toca(x):"")).join(", ");
+function conf(e){
+  const mio=toca(e);
+  if(!needC(e))return mio;
+  const k=e.c+(e.u||"");let m=0;
+  Object.values(S.conf).forEach(x=>{if(x.target===e.p&&x.day===e.day&&x.c===k&&(x.j||x.p!==x.target)&&(tope(e.c)>1||x.t===undefined||x.t>=(e.at??0)))m=Math.max(m,x.n||1)});
+  return Math.min(mio,m);
+}
+const pending=()=>Object.values(S.log).filter(e=>needC(e)&&conf(e)<toca(e));
 function ptsOf(e){const c=ALL.find(x=>x[0]===e.c),n=conf(e);return e.c==="secret"?(n?30:0):e.c==="flash"?(n?25:0):c?c[3]*Math.min(n,c[4]):0}
 let allP=false;
 function pendingHtml(){
   const l=pending().filter(e=>owner||(mine!==null&&e.p!==mine)).sort((a,b)=>(a.at??0)-(b.at??0));
   if(!l.length)return"";
   const k=allP||l.length<5?l:l.slice(0,3);
-  return `<h2>Por confirmar · ${l.length}</h2><div class="mute">Si lo has visto, confírmalo. Sin confirmación no suma.</div>`+k.map(e=>`<div class="card"><div class="grow"><b>${name(e.p)}</b> · ${esc(title(e))}${e.n>1?" ×"+e.n:""}<div class="mute">${DAYS[e.day]}</div></div><button class="go" data-a="conf" data-v="${e.day}|${e.p}|${e.c}${e.u||""}|${e.n}">Lo vi ✓</button></div>`).join("")+(l.length>4?`<button data-a="allp">${allP?"Ver menos":`Ver los otros ${l.length-3}`}</button>`:"");
+  return `<h2>Por confirmar · ${l.length}</h2><div class="mute">Si lo has visto, confírmalo. Sin confirmación no suma.</div>`+k.map(e=>`<div class="card"><div class="grow"><b>${name(e.p)}</b> · ${esc(title(e))}${toca(e)>1?" ×"+toca(e):""}<div class="mute">${DAYS[e.day]}</div></div><button class="go" data-a="conf" data-v="${e.day}|${e.p}|${e.c}${e.u||""}|${toca(e)}">Lo vi ✓</button></div>`).join("")+(l.length>4?`<button data-a="allp">${allP?"Ver menos":`Ver los otros ${l.length-3}`}</button>`:"");
 }
 // puntos por jugador; d = null para el total
 function scores(d,filter){
@@ -434,7 +448,7 @@ function resumen(){
 const ago=t=>{const m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<1?"ahora mismo":m<60?`hace ${m} min`:m<1440?`hace ${Math.round(m/60)} h`:`hace ${Math.round(m/1440)} d`};
 function events(){
   const o=[];
-  Object.values(S.log).forEach(e=>e.at&&o.push([e.at,e.p,e.c==="secret"?"ha cumplido su reto secreto":title(e)+(e.n>1?" ×"+e.n:"")]));
+  Object.values(S.log).forEach(e=>e.at&&toca(e)>0&&o.push([e.at,e.p,e.c==="secret"?"ha cumplido su reto secreto":title(e)+(toca(e)>1?" ×"+toca(e):"")]));
   Object.values(S.wild).forEach(w=>w.at&&o.push([w.at,w.p,w.type==="robo"?"roba 15 puntos a "+S.cfg.names[w.target]:w.type==="encargo"?"encarga a "+S.cfg.names[w.target]+": "+w.text:"juega su Doble"]));
   photos().forEach(([,x])=>o.push([x.at,x.p,x.video?"ha subido un vídeo":"ha subido una foto"]));
   return o.sort((a,b)=>b[0]-a[0]);
@@ -451,14 +465,14 @@ function detail(i){
   for(let d=0;d<5;d++){
     const l=Object.values(S.log).filter(e=>e.p===i&&e.day===d),tot=scores(d)[i],own=l.reduce((a,e)=>a+ptsOf(e),0);
     if(!l.length&&!tot)continue;
-    h+=`<div><b>${DAYS[d]}</b><b>${tot}</b></div>`+l.map(e=>`<div><span>${e.c==="secret"?"Reto secreto":esc(title(e))}${e.n>1?" ×"+e.n:""}</span><span>${conf(e)<e.n?"⏳ ":""}${ptsOf(e)}</span></div>`).join("")+(tot!==own?`<div><span>Comodines, voto y porra</span><span>${tot-own>0?"+":""}${tot-own}</span></div>`:"");
+    h+=`<div><b>${DAYS[d]}</b><b>${tot}</b></div>`+l.map(e=>`<div><span>${e.c==="secret"?"Reto secreto":esc(title(e))}${e.n>1?" ×"+e.n:""}</span><span>${toca(e)<e.n?"🔒 ":conf(e)<toca(e)?"⏳ ":""}${ptsOf(e)}</span></div>`).join("")+(tot!==own?`<div><span>Comodines, voto y porra</span><span>${tot-own>0?"+":""}${tot-own}</span></div>`:"");
   }
   return `<div class="det" style="display:block">${h||"Aún no ha apuntado nada."}</div>`;
 }
 // francés de bolsillo: frase, qué significa y cómo suena más o menos
 const FR=[["Lo básico",[["Bonjour / Bonsoir","Hola (de día / de noche)","bonyúr / bonsuár"],["Merci beaucoup","Muchas gracias","mersí bocú"],["S’il vous plaît","Por favor","sil vu plé"],["Excusez-moi","Perdone","exkiusé muá"],["Je ne parle pas français","No hablo francés","ye ne parl pa fransé"],["Vous parlez espagnol ?","¿Habla español?","vu parlé españól"],["C’est combien ?","¿Cuánto es?","se combián"],["Où sont les toilettes ?","¿Dónde está el baño?","u son le tualét"],["Vous pouvez nous prendre en photo ?","¿Nos hace una foto?","vu puvé nu prandr an fotó"]]],["En apuros",[["J’ai besoin d’aide","Necesito ayuda","ye besuán ded"],["Au secours !","¡Socorro!","o secúr"],["Appelez les secours","Llame a emergencias","aplé le secúr"],["Mon ami est blessé","Mi amigo está herido","mon amí e blesé"],["J’ai mal ici","Me duele aquí","ye mal isí"],["Je suis allergique à…","Soy alérgico a…","ye suí aleryík a"],["Où est la pharmacie ?","¿Dónde está la farmacia?","u e la farmasí"],["J’ai perdu mon téléphone","He perdido el móvil","ye perdí mon telefón"]]],["En la pista",[["Où est la piste bleue ?","¿Dónde está la pista azul?","u e la pist blé"],["Où est le télésiège ?","¿Dónde está el telesilla?","u e le telesiésh"],["C’est ouvert ? / C’est fermé ?","¿Está abierto? / ¿Está cerrado?","set uvér / se fermé"],["À quelle heure ça ferme ?","¿A qué hora cierra?","a kel er sa ferm"],["Un forfait pour la journée","Un forfait de día","an forfé pur la yurné"],["Mes chaussures me font mal","Me hacen daño las botas","me shosíur me fon mal"],["Je débute","Estoy empezando","ye debít"],["Attention, j’arrive !","¡Cuidado, que voy!","atansión, yarív"],["On se retrouve en bas","Nos vemos abajo","on se retrúv an ba"]]],["Comer y beber",[["Une table pour huit","Una mesa para ocho","iun tabl pur uít"],["La carte, s’il vous plaît","La carta, por favor","la cart, sil vu plé"],["Un chocolat chaud","Un chocolate caliente","an shocolá sho"],["Huit bières, s’il vous plaît","Ocho cervezas, por favor","ui biér, sil vu plé"],["Un vin chaud","Un vino caliente","an van sho"],["Sans alcool","Sin alcohol","sans alcól"],["Une carafe d’eau","Una jarra de agua del grifo (gratis)","iun caráf do"],["C’était délicieux","Estaba buenísimo","seté delisié"],["L’addition, s’il vous plaît","La cuenta, por favor","ladisión, sil vu plé"]]],["Carretera",[["Le plein, s’il vous plaît","Lleno, por favor","le plan, sil vu plé"],["Où est la station-service ?","¿Dónde está la gasolinera?","u e la stasión servís"],["La route est ouverte ?","¿Está abierta la carretera?","la rut et uvért"],["Il faut des chaînes ?","¿Hacen falta cadenas?","il fo de shen"],["On est perdus","Estamos perdidos","on e perdí"]]],["De noche",[["Santé !","¡Salud!","santé"],["Bonne année !","¡Feliz año!","bon ané"],["Encore une !","¡Otra!","ancór iún"],["La prochaine est pour moi","A la siguiente invito yo","la proshén e pur muá"],["Quelle ambiance !","¡Qué ambientazo!","kel ambiáns"],["On danse ?","¿Bailamos?","on dans"],["J’ai la gueule de bois","Tengo resaca","ye la guel de buá"]]],["Para hacer el payaso",[["Je suis une marmotte","Soy una marmota","ye suí iun marmót"],["Ce n’est pas moi, c’est David","No he sido yo, ha sido David","se ne pa muá, se David"],["Mon ami est encore en retard","Mi amigo llega tarde otra vez","mon amí et ancór an retár"],["Il est tombé tout seul","Se ha caído él solo","il e tombé tu sel"],["Je suis le champion du Tourmalet","Soy el campeón del Tourmalet","ye suí le shampión diu turmalé"]]]];
 const FRENCH='<details class="card" style="display:block"><summary>Francés de bolsillo</summary><div class="mute" style="margin-top:6px">Debajo de cada frase, cómo suena más o menos.</div>'+FR.map(([g,l])=>`<h3>${g}</h3>`+l.map(([f,e,p])=>`<div class="fr"><b lang="fr">${f}</b><span>${e}</span><i>${p}</i></div>`).join('')).join('')+'</details>';
-const HOW=`<details class="card" style="display:block"><summary>Cómo se juega</summary><ol><li>En <b>Retos</b> apuntas lo que haces hoy. Solo están abiertos los del día, y el día cambia a las 5 de la mañana.</li><li>Ningún reto suma hasta que otro pulsa «Lo vi ✓».</li><li>En <b>Cartas</b> tienes un reto secreto cada día de esquí y tres comodines para todo el viaje.</li><li>En <b>Fotos</b> subes las pruebas y das corazones a las de los demás.</li><li>Cada noche, en <b>Noche</b>: votáis el momentazo y la peor caída, y jugáis a las cartas.</li><li>La última noche se abre la gala y sale el campeón.</li></ol></details>`;
+const HOW=`<details class="card" style="display:block"><summary>Cómo se juega</summary><ol><li>En <b>Retos</b> apuntas lo que haces hoy. Solo están abiertos los del día, y el día cambia a las 5 de la mañana.</li><li>Ningún reto suma hasta que otro pulsa «Lo vi ✓».</li><li>Los de «ser el primero» se los queda quien los reclama antes. Para el resto se cierran.</li><li>En <b>Cartas</b> tienes un reto secreto cada día de esquí y tres comodines para todo el viaje.</li><li>En <b>Fotos</b> subes las pruebas y das corazones a las de los demás.</li><li>Cada noche, en <b>Noche</b>: votáis el momentazo y la peor caída, y jugáis a las cartas.</li><li>La última noche se abre la gala y sale el campeón.</li></ol></details>`;
 const VIEWS={
 rank(){
   const t=scores(null),td=scores(day),o=order(t),np=pending().length,now=hoy();
@@ -476,8 +490,11 @@ retos(){
   let h=dayHead()+Object.values(S.wild).filter(w=>w.type==="encargo"&&w.done===null&&w.target===me).map(w=>`<div class="card lead"><div class="grow"><b>📜 Encargo de ${name(w.p)}</b><div>${esc(w.text)}</div><div class="mute">Si lo cumples, +15. Si no, −15. Lo decide el juez.</div></div></div>`).join("")+pendingHtml()+'<div class="mute">Apuntando puntos a:</div>'+chips(me,"me"),g="";
   items(day).forEach(([id,grp,txt,p,mx,col])=>{
     if(grp!==g){g=grp;h+=grp==='Reto de Gaspard'?`<h2><img src="gaspard/gaspard.png" alt="" style="height:34px;vertical-align:middle;margin-right:8px">${grp}</h2>`:`<h2>${grp}</h2>`}
-    const n=S.log[day+"-"+me+"-"+id]?.n||0;
-    h+=`<div class="card">${col?`<span class="sign" style="background:var(--${col})"></span>`:""}<div class="grow">${txt}<div class="mute">${p} pts${mx>1?" · máx. "+mx+" al día":""}${n&&needC({c:id,p:me})?(conf({c:id,p:me,day,n})>=n?" · ✓ confirmado":" · ⏳ falta confirmar"):""}</div>${assets&&n?`<button data-a="proof" data-v="${id}">📷 Añadir foto</button>`:""}</div>`+(mx>1?`<div class="step"><button aria-label="Quitar" data-a="n" data-v="${id}" data-d="-1" ${n&&ok?"":"disabled"}>−</button><b>${n}</b><button aria-label="Sumar" data-a="n" data-v="${id}" data-d="1" ${n>=mx||!ok?"disabled":""}>+</button></div>`:`<button class="${n?"on":""}" data-a="n" data-v="${id}" data-d="${n?-1:1}" ${ok?"":"disabled"}>${n?"✓ Hecho":"Hecho"}</button>`)+"</div>";
+    const n=S.log[day+"-"+me+"-"+id]?.n||0,uno=SOLO.includes(id),libre=uno?quedan(day,id):1,otros=uno?quien(day,id,"",me):"";
+    // ya reclamado por otro: cerrado para el resto
+    if(uno&&mx===1&&otros){const ya=rivales(day,id)[0];
+      h+=`<div class="card" style="border-style:dashed"><div class="grow"><b>🔒 ${esc(otros)}</b> lo ha reclamado antes<div class="mute">${txt} · ${p} pts${n?" · Tú lo apuntaste después, así que no te suma.":""}</div></div>${owner?`<button data-a="soltar" data-v="${day}-${ya.p}-${id}">Quitárselo</button>`:""}</div>`;return}
+    h+=`<div class="card">${col?`<span class="sign" style="background:var(--${col})"></span>`:""}<div class="grow">${txt}<div class="mute">${p} pts${uno?(mx>1?` · ${mx} al día para todo el grupo, ${libre>0?(libre>1?"quedan ":"queda ")+libre:"ya no quedan"}`:" · solo para el primero que lo reclame"):mx>1?" · máx. "+mx+" al día":""}${n&&needC({c:id,p:me})?(conf(S.log[day+"-"+me+"-"+id])>=Math.max(1,toca(S.log[day+"-"+me+"-"+id]))?" · ✓ confirmado":" · ⏳ falta confirmar"):""}${uno&&otros?`<br>🔒 ${esc(otros)}`:""}</div>${assets&&n?`<button data-a="proof" data-v="${id}">📷 Añadir foto</button>`:""}</div>`+(mx>1?`<div class="step"><button aria-label="Quitar" data-a="n" data-v="${id}" data-d="-1" ${n&&ok?"":"disabled"}>−</button><b>${n}</b><button aria-label="Sumar" data-a="n" data-v="${id}" data-d="1" ${n>=mx||libre<=0||!ok?"disabled":""}>+</button></div>`:`<button class="${n?"on":""}" data-a="n" data-v="${id}" data-d="${n?-1:1}" ${ok?"":"disabled"}>${n?"✓ Hecho":"Hecho"}</button>`)+"</div>";
   });
   return h;
 },
@@ -489,7 +506,7 @@ cartas(){
   h+='<h2>Comodines</h2><div class="mute">Cada carta se usa una sola vez en todo el viaje.</div>';
   const used=t=>S.wild[t+"-"+me];
   const others=S.cfg.names.map((n,i)=>i===me?"":`<option value="${i}">${esc(n)}</option>`).join("");
-  const mine=items(day).filter(c=>S.log[day+"-"+me+"-"+c[0]]);
+  const mine=items(day).filter(c=>{const e=S.log[day+"-"+me+"-"+c[0]];return e&&toca(e)>0});
   h+=`<div class="card"><div class="grow"><b>✖️2 Doble</b><div class="mute">Duplica un reto que hayas hecho hoy.</div></div>${used("doble")?'<b>Gastada</b>':mine.length?`<select id="sd">${mine.map(c=>`<option value="${c[0]}">${c[2]}</option>`).join("")}</select><button class="go" data-a="wild" data-v="doble"${no}>Usar</button>`:'<span class="mute">Primero haz un reto</span>'}</div>`;
   h+=`<div class="card"><div class="grow"><b>🥷 Robo</b><div class="mute">Quita 15 puntos a alguien y quédatelos.</div></div>${used("robo")?'<b>Gastada</b>':`<select id="sr">${others}</select><button class="go" data-a="wild" data-v="robo"${no}>Usar</button>`}</div>`;
   h+=`<div class="card"><div class="grow" style="flex-basis:100%"><b>📜 Encargo</b><div class="mute">Impón un reto. Si lo cumple suma 15, si no resta 15.</div></div>${used("encargo")?'<b>Gastada</b>':`<select id="se">${others}</select><input id="st" class="grow" maxlength="80" placeholder="Escribe el reto" aria-label="Reto"><button class="go" data-a="wild" data-v="encargo"${no}>Usar</button>`}</div>`;
@@ -561,8 +578,8 @@ function flashBar(){
   $("note").innerHTML=ready&&S.cfg.note?`<div class="card lead"><div class="grow">📣 ${esc(S.cfg.note)}</div></div>`:"";
   const f=S.cfg.flash,left=f?Math.ceil((f.until-Date.now())/60000):0;
   if(!f||left<=0){$("flash").innerHTML="";return}
-  const done=S.log[f.day+"-"+me+"-flash"+f.until];
-  $("flash").innerHTML=`<div class="card lead"><div class="grow"><b>⚡ Relámpago · quedan ${left} min</b><div>${esc(FLASH[f.i]??"")}</div></div>${owner||mine!==null?`<button class="go" data-a="flash" ${done?"disabled":""}>${done?"Hecho":"Hecho: "+name(me)}</button>`:""}${owner?'<button class="grow" data-a="sendflash">Avisar al grupo</button>':""}</div>`;
+  const done=S.log[f.day+"-"+me+"-flash"+f.until],otro=solo({c:"flash",i:f.i})?quien(f.day,"flash",f.until,me):"";
+  $("flash").innerHTML=`<div class="card lead"><div class="grow"><b>⚡ Relámpago · quedan ${left} min</b><div>${esc(FLASH[f.i]??"")}</div>${otro?`<div><b>🔒 ${esc(otro)}</b> lo ha reclamado antes</div>`:""}</div>${(owner||mine!==null)&&!otro?`<button class="go" data-a="flash" ${done?"disabled":""}>${done?"Hecho":"Hecho: "+name(me)}</button>`:""}${owner?'<button class="grow" data-a="sendflash">Avisar al grupo</button>':""}</div>`;
 }
 // aviso del día: reto de Gaspard y cuenta atrás
 const TRIP=[[2026,11,30],[2026,11,31],[2027,0,1],[2027,0,2],[2027,0,3]];
@@ -661,8 +678,11 @@ document.addEventListener("click",e=>{
   const b=e.target.closest("[data-a]");if(!b)return;
   const a=b.dataset.a,v=b.dataset.v;
   if(!owner&&db&&mine===null&&["n","secret","flash","wild","conf","gdone","like","cap","uncap"].includes(a)){spectator=false;pick=null;render(true);toast("Elige tu nombre para apuntar.");return}
-  if(!owner&&["res","unwild","punish","launch","team","draw","names","close","closeday","sendflash","free","me","toggleconf","note","reset"].includes(a))return;
+  if(!owner&&["res","unwild","punish","launch","team","draw","names","soltar","close","closeday","sendflash","free","me","toggleconf","note","reset"].includes(a))return;
   if((["n","secret","wild"].includes(a)&&!can(day))||(a==="gdone"&&!can(+v))){toast(shut());render();return}
+  if(a==="n"&&+b.dataset.d>0&&SOLO.includes(v)&&quedan(day,v)<=0){toast("Ya lo ha reclamado "+quien(day,v,"",me)+".");render();return}
+  if(a==="flash"){const f=S.cfg.flash,o=f&&solo({c:"flash",i:f.i})?quien(f.day,"flash",f.until,me):"";if(!f||o){if(o)toast("Ya lo ha reclamado "+o+".");render();return}}
+  if(a==="soltar"){const x=S.log[v];if(x&&confirm("¿Quitarle este reto a "+S.cfg.names[x.p]+"? Volverá a estar libre."))save("log",v,null);return}
   if(a==="launch"&&(hoy()<0||hoy()>4)){toast(shut());return}
   if(a==="shut"){closeFull();return}
   if(a==="zoom"){const f=$("full");f.innerHTML="";const i=new Image();i.className="f";i.alt="Foto ampliada";i.src=b.src;const r=document.createElement("div");r.innerHTML='<button data-a="shut">Cerrar</button> <a target="_blank" rel="noopener">Abrir para guardar</a>';r.lastChild.href=b.src;f.append(i,r);f.hidden=false;return}
@@ -690,9 +710,9 @@ document.addEventListener("click",e=>{
     if(v==="robo")w.target=+$("sr").value;
     if(v==="encargo"){w.target=+$("se").value;w.text=$("st").value.trim();if(!w.text){toast("Escribe el reto primero.");return}}
     b.blur();save("wild",v+"-"+me,w)}
-  else if(a==="conf"){const [d,t,k,n]=v.split("|");
-    if(owner)save("conf",`${d}-${t}-J-${k}`,{p:+t,day:+d,target:+t,c:k,n:+n},true);
-    else if(mine!==null&&mine!==+t)save("conf",`${d}-${mine}-${t}-${k}`,{p:mine,day:+d,target:+t,c:k,n:+n})}
+  else if(a==="conf"){const [d,t,k,n]=v.split("|"),de=Object.values(S.log).find(x=>x.p===+t&&x.day===+d&&x.c+(x.u||"")===k)?.at??0;
+    if(owner)save("conf",`${d}-${t}-J-${k}`,{p:+t,day:+d,target:+t,c:k,n:+n,t:de},true);
+    else if(mine!==null&&mine!==+t)save("conf",`${d}-${mine}-${t}-${k}`,{p:mine,day:+d,target:+t,c:k,n:+n,t:de})}
   else if(a==="allp")allP=!allP;
   else if(a==="toggleconf")cfg({confirm:S.cfg.confirm===false});
   else if(a==="gdone"){const g=GAS[+v][0],id=v+"-"+me+"-"+g;save("log",id,S.log[id]?null:{p:me,day:+v,c:g,n:1,at:Date.now()})}
