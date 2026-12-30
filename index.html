@@ -316,10 +316,13 @@ const nPend=()=>pending().filter(e=>owner||(mine!==null&&e.p!==mine)).length;
 const needC=()=>S.cfg.confirm!==false;
 // retos de «el primero»: se los queda quien los reclama antes. Si hay varios al día, son para todo el grupo
 const SOLO=["nieve","animal","primero"];
+// solo pueden apuntarlo quienes conducen (Álvaro y Javi)
+const CONDUCEN=[1,3],vetado=(c,p)=>c==="conductor"&&!CONDUCEN.includes(p);
 const solo=e=>SOLO.includes(e.c)||e.c==="flash"&&/^El primero/.test(FLASH[e.i]??"");
 const tope=c=>ALL.find(x=>x[0]===c)?.[4]??1;
 const rivales=(day,c,u)=>Object.values(S.log).filter(x=>x.day===day&&x.c===c&&(x.u||"")===(u||"")).sort((a,b)=>(a.at??0)-(b.at??0)||a.p-b.p);
 function toca(e){ // cuánto le corresponde de lo que ha apuntado
+  if(vetado(e.c,e.p))return 0;
   if(!solo(e))return e.n;
   let left=tope(e.c);
   for(const x of rivales(e.day,e.c,e.u)){const n=Math.min(x.n,left);if(x.p===e.p)return n;left-=n}
@@ -520,6 +523,7 @@ retos(){
   items(day).forEach(([id,grp,txt,p,mx,col])=>{
     if(grp!==g){g=grp;h+=grp==='Reto de Gaspard'?`<h2><img src="gaspard/gaspard.png" alt="" style="height:34px;vertical-align:middle;margin-right:8px">${grp}</h2>`:`<h2>${grp}</h2>`}
     const n=S.log[day+"-"+me+"-"+id]?.n||0,uno=SOLO.includes(id),libre=uno?quedan(day,id):1,otros=uno?quien(day,id,"",me):"";
+    if(vetado(id,me)){h+=`<div class="card" style="border-style:dashed"><div class="grow"><b>🔒 Solo para quien conduce:</b> ${CONDUCEN.map(name).join(" y ")}<div class="mute">${txt} · ${p} pts</div></div></div>`;return}
     // ya reclamado por otro: cerrado para el resto
     if(uno&&mx===1&&otros){const ya=rivales(day,id)[0];
       h+=`<div class="card" style="border-style:dashed"><div class="grow"><b>🔒 ${esc(otros)}</b> lo ha reclamado antes<div class="mute">${txt} · ${p} pts${n?" · Tú lo apuntaste después, así que no te suma.":""}</div></div>${owner?`<button data-a="soltar" data-v="${day}-${ya.p}-${id}">Quitárselo</button>`:""}</div>`;return}
@@ -711,6 +715,7 @@ document.addEventListener("click",e=>{
   if(!owner&&db&&mine===null&&["n","secret","flash","wild","conf","gdone","like","cap","uncap"].includes(a)){spectator=false;pick=null;render(true);toast("Elige tu nombre para apuntar.");return}
   if(!owner&&["res","unwild","punish","launch","team","draw","names","soltar","close","closeday","sendflash","free","me","toggleconf","note","reset"].includes(a))return;
   if((["n","secret","wild"].includes(a)&&!can(day))||(a==="gdone"&&!can(+v))){toast(shut());render();return}
+  if(a==="n"&&+b.dataset.d>0&&vetado(v,me)){toast("Ese reto es solo para quien conduce.");render();return}
   if(a==="n"&&+b.dataset.d>0&&SOLO.includes(v)&&quedan(day,v)<=0){toast("Ya lo ha reclamado "+quien(day,v,"",me)+".");render();return}
   if(a==="flash"){const f=S.cfg.flash,o=f&&solo({c:"flash",i:f.i})?quien(f.day,"flash",f.until,me):"";if(!f||o){if(o)toast("Ya lo ha reclamado "+o+".");render();return}}
   if(a==="soltar"){const x=S.log[v];if(x&&confirm("¿Quitarle este reto a "+S.cfg.names[x.p]+"? Volverá a estar libre."))save("log",v,null);return}
